@@ -1,0 +1,9 @@
+# 构建日志
+build.log
+
+# 临时修复 / 测试脚本
+fixN.py
+
+# Lake 构建产物
+.lake/
+build/
