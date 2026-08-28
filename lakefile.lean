@@ -17,9 +17,9 @@
 import Lake
 open Lake DSL
 
-package Expert where
+package FormalRepo where
 
 @[default_target]
-lean_lib UEM where
+lean_lib LARTS where
   srcDir := "src"
-  roots := #[`UEM]
+  roots := #[`LARTS]

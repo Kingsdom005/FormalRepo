@@ -1,86 +1,56 @@
-# Expert: RTEMS DPS 调度器的 UEM 形式化验证体系
+# LARTS 统一执行模型的双证明助理形式化
 
-## 概述
+本仓库为大论文中的 LARTS（Language-Aided Runtime for Real-Time and Secure
+Systems）形式化工作提供可执行、可复核的证据。当前版本使用 Lean 4.3 对统一执行
+模型（UEM）的跨组件状态与执行轨迹进行验证，并使用 Coq 8.18 对资源契约和所有权
+协议进行独立复核。
 
-本项目基于 **RTEMS 微内核**（`rtems-rtp_user_lyq_0606`）的**确定性优先级调度器（DPS）**，
-使用 **Lean 4** 和 **UEM（统一执行模型）** 方法论，构建完整的大论文形式化验证体系。
+形式化边界有意小于“完整操作系统验证”：证明对象是论文第2章中会改变保护状态的
+核心事件，而不是 RTEMS 的全部 C/汇编代码。LARTS 原型源码用于确定状态字段、事件
+边界和实现映射，不被直接等同为已证明实现。
 
-## 目标
+## 已机器检查的核心结论
 
-对 RTEMS 调度器的 **8 大类 55+ 条性质** 进行机器可检查的形式化证明：
+- 资源预算由精化类型保证 `used <= reserved <= limit`；成功分配和释放保持该关系。
+- 私有页只能由所有域访问，内核页对用户域不可访问。
+- DCC 槽位只能处于 `free`、`held d` 或 `inTransit src dst` 之一；发送与接收精确迁移所有权。
+- 系统调用进入只能落入内核上下文，返回必须绑定到活动域中的既有线程。
+- 销毁域会原子清除该域的线程、私有/共享页和传输中槽位。
+- Lean 中的每个可接受事件以及任意有限事件轨迹都保持跨组件良构性。
+- Coq 独立证明预算轨迹不变式、私有页隔离、槽位传输真实性和回收后置条件。
 
-| 类别 | 编号 | 数量 | 说明 |
-|------|------|------|------|
-| 结构不变量 | I1-I10 | 10 | 键唯一、域等价、三态互斥、位图一致性等 |
-| 状态机性质 | SM1-SM5 | 5 | 良构性、确定性、完备性、幂等性 |
-| 调度正确性 | SC1-SC8 | 8 | 最高优先级选中、FIFO、抢占、Yield 重排等 |
-| 安全性属性 | SF1-SF6 | 6 | Running 唯一、三态分割、有界、错误无影响等 |
-| 活性属性 | LV1-LV4 | 4 | 调度可达、非阻塞、无死锁、弱公平 |
-| 精化仿真 | R1-R11 | 11 | 抽象关系 R + 6 个操作的前向仿真 |
-| RTEMS 特有 | RT1-RT6 | 6 | Generic_block 分解、Update_heir 语义、抢占条件等 |
-| 组合归纳 | CP1-CP5 | 5 | 不变量归纳性、可达状态有效、传递闭包保持 |
+## 目录
 
-## 目录结构
-
-```
-Expert/
-├── lakefile.lean           -- Lake 构建配置
-├── lean-toolchain          -- Lean 版本锁定 (v4.3.0)
-├── README.md               -- 本文件
-│
-├── src/
-│   ├── UEM.lean            -- 主入口 (导入全部模块, #check 定理汇总)
-│   ├── Core/               -- 核心 UEM 抽象层
-│   │   ├── uem_types.lean      -- 类型定义 (State/Event/Status/Priority)
-│   │   ├── uem_invariants.lean -- 不变量 I1-I10 定义
-│   │   └── uem_events.lean     -- 事件分发器与轨迹生成
-│   ├── Transitions/        -- 迁移函数
-│   │   └── uem_transitions.lean -- 6 个可计算迁移函数
-│   ├── Proofs/             -- 定理证明 (~55 条)
-│   │   └── uem_theorems.lean    -- 全部抽象层定理
-│   ├── Refinement/         -- RTEMS 具体层 + 精化
-│   │   ├── rtems_types.lean     -- 位图/链表/具体状态
-│   │   ├── rtems_mapping.lean   -- 抽象关系 R (R1-R5)
-│   │   └── rtems_refinement.lean -- 精化定理 + RTEMS 特有性质
-│   └── Evaluation/         -- 运行时校验
-│       └── uem_eval.lean       -- #eval 轨迹执行
-│
-└── docs/                   -- 论文文档
-    ├── thesis_formalization.md  -- 第三章素材
-    ├── rtems_mapping_detail.md  -- RTEMS→UEM 源码映射
-    └── theorem_checklist.md     -- 定理完整清单
-```
-
-## 与其他代码的关系
-
-```
-ready_queue_demo/model_check.py     -- Python 参考模型 (语义对齐基准)
-ready_queue_demo/uem.lean          -- 已有基础版本 (391 行, 提取核心逻辑)
-axiom/src/uem/                     -- 通用 OS UEM 框架 (更大范围, 不同类型)
-rtems-rtp_user_lyq_0606/cpukit/    -- RTEMS 源码 (形式化目标)
+```text
+src/LARTS/Core.lean        Lean 状态空间与类型级不变式
+src/LARTS/Semantics.lean   Lean 可执行小步语义
+src/LARTS/Safety.lean      Lean 局部、单步与轨迹定理
+coq/LARTS_UEM.v            Coq 独立语义核与证明
+docs/formalization.md      建模边界、创新点和论文映射
+docs/theorem_inventory.md  定理—源文件—论文性质对照表
+scripts/build-coq.ps1      固定 Coq 8.18 WSL 构建入口
 ```
 
 ## 构建
 
-```bash
-# 需要 Lean 4 工具链 (elan 管理)
-lake update
+Lean：
+
+```powershell
 lake build
-lake exe c
 ```
 
-## 环境
+Coq：
 
-- Lean 4 (v4.x, elan 管理)
-- Lake (Lean 项目管理工具)
-- 零外部依赖 (无 Mathlib)
+```powershell
+.\scripts\build-coq.ps1
+```
 
-## 论文对应
+Coq 构建脚本默认使用 WSL Ubuntu 中的用户级运行时
+`/home/liyanqi/.local/coq-8.18-larts`。该运行时不纳入仓库；证明源文件和版本要求均
+纳入版本控制。
 
-本工作服务于论文:
-> **基于 RTEMS 微内核的嵌入式轻量级进程多架构适配的研究与实现**
+## 可信声明
 
-主要支撑:
-- **第三章**: 形式化方法 (UEM 定义 / 不变量 / 正确性证明 / 精化关系)
-- **第四章**: RTEMS 调度器实现 (具体数据结构 / 操作语义 / 源码映射)
-- **第五章**: 验证与评估 (定理统计 / 运行时校验 / 交叉验证)
+仓库默认构建根不含 `sorry`、`axiom` 或 `Admitted`。历史首版中未完成的调度器草稿
+已从当前树移除，但仍可由 Git 历史恢复。当前结论是“UEM 核心抽象层的机器检查
+证明”，不声称已经完成 RTEMS C/汇编到 UEM 的全程序精化。

@@ -7,3 +7,12 @@ fixN.py
 # Lake 构建产物
 .lake/
 build/
+
+# Local proof-assistant runtimes and Coq build products
+.tools/
+*.vo
+*.vos
+*.vok
+*.glob
+.lia.cache
+.*.aux
