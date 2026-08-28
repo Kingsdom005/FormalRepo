@@ -19,6 +19,11 @@
 | Lean | `step_preserves_wellFormed` | 成功/拒绝统一保持 | checked |
 | Lean | `run_preserves_wellFormed` | 有限轨迹归纳 | checked |
 | Lean | `all_reachable_states_wellFormed` | 可达状态安全 | checked |
+| Lean | `allocate_frames_other_domain` | 预算局部框架 | checked |
+| Lean | `spawn_frames_other_thread` | 线程局部框架 | checked |
+| Lean | `map_frames_other_page` | 页面局部框架 | checked |
+| Lean | `send_frames_other_slot` | 槽位局部框架 | checked |
+| Lean | `allocate_component_noninterference` | 跨组件局部非干扰 | checked |
 | Coq | `allocate_budget_preserves` | I5 | checked |
 | Coq | `release_budget_preserves` | I5 | checked |
 | Coq | `private_page_isolation` | I3 | checked |
@@ -31,6 +36,9 @@
 | Coq | `accepted_preserves_budget_invariant` | I5 单步保持 | checked |
 | Coq | `step_preserves_budget_invariant` | I5 成功/拒绝保持 | checked |
 | Coq | `trace_preserves_budget_invariant` | I5 轨迹归纳 | checked |
+| Coq | `allocate_other_budget_unchanged` | 预算局部框架 | checked |
+| Coq | `map_other_page_unchanged` | 页面局部框架 | checked |
+| Coq | `send_other_slot_unchanged` | 槽位局部框架 | checked |
 
 构建成功才可将状态标记为 `checked`。论文中不应把这里的抽象层结论表述为 C/汇编实现
 已经精化完成。

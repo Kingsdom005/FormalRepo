@@ -18,6 +18,9 @@ Systems）形式化工作提供可执行、可复核的证据。当前版本使�
 - 销毁域会原子清除该域的线程、私有/共享页和传输中槽位。
 - Lean 中的每个可接受事件以及任意有限事件轨迹都保持跨组件良构性。
 - Coq 独立证明预算轨迹不变式、私有页隔离、槽位传输真实性和回收后置条件。
+- 事件写足迹分别覆盖域、线程、页面、槽位和处理器上下文；Lean 与 Coq 的局部框架
+  定理证明预算、映射、生成和发送操作不会改写足迹外对象，为局部非干扰与实现精化
+  提供可组合接口。
 
 ## 目录
 
@@ -25,6 +28,7 @@ Systems）形式化工作提供可执行、可复核的证据。当前版本使�
 src/LARTS/Core.lean        Lean 状态空间与类型级不变式
 src/LARTS/Semantics.lean   Lean 可执行小步语义
 src/LARTS/Safety.lean      Lean 局部、单步与轨迹定理
+src/LARTS/Footprint.lean   Lean 事件写足迹与局部非干扰定理
 coq/LARTS_UEM.v            Coq 独立语义核与证明
 docs/formalization.md      建模边界、创新点和论文映射
 docs/theorem_inventory.md  定理—源文件—论文性质对照表

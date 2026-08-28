@@ -368,4 +368,55 @@ Proof.
   - apply IH. apply step_preserves_budget_invariant. exact Hinv.
 Qed.
 
+(** Local frame results.  These expose the write footprint of representative
+    resource, memory, and channel transitions and are useful as refinement
+    obligations for a concrete implementation. *)
+
+Theorem allocate_other_budget_unchanged :
+  forall s target observed amount s',
+    observed <> target ->
+    exec s (Allocate target amount) = Accepted s' ->
+    budgets s' observed = budgets s observed.
+Proof.
+  intros s target observed amount s' Hneq Hstep.
+  simpl in Hstep.
+  destruct (budgets s target) as [current|] eqn:Hcurrent; try discriminate.
+  destruct (allocate_budget current amount) as [next|] eqn:Halloc;
+    try discriminate.
+  inversion Hstep; subst; clear Hstep.
+  simpl. unfold update. destruct (Nat.eqb observed target) eqn:Heq.
+  - apply Nat.eqb_eq in Heq. contradiction.
+  - reflexivity.
+Qed.
+
+Theorem map_other_page_unchanged :
+  forall s domain target observed s',
+    observed <> target ->
+    exec s (MapPrivate domain target) = Accepted s' ->
+    pages s' observed = pages s observed.
+Proof.
+  intros s domain target observed s' Hneq Hstep.
+  simpl in Hstep. destruct (pages s target); try discriminate.
+  inversion Hstep; subst; clear Hstep.
+  simpl. unfold update. destruct (Nat.eqb observed target) eqn:Heq.
+  - apply Nat.eqb_eq in Heq. contradiction.
+  - reflexivity.
+Qed.
+
+Theorem send_other_slot_unchanged :
+  forall s target observed sender receiver s',
+    observed <> target ->
+    exec s (Send target sender receiver) = Accepted s' ->
+    slots s' observed = slots s observed.
+Proof.
+  intros s target observed sender receiver s' Hneq Hstep.
+  simpl in Hstep.
+  destruct (send_slot (slots s target) sender receiver) as [next|] eqn:Hsend;
+    try discriminate.
+  inversion Hstep; subst; clear Hstep.
+  simpl. unfold update. destruct (Nat.eqb observed target) eqn:Heq.
+  - apply Nat.eqb_eq in Heq. contradiction.
+  - reflexivity.
+Qed.
+
 End LARTS_UEM.
