@@ -22,6 +22,7 @@ abbrev DomainId := Nat
 abbrev ThreadId := Nat
 abbrev PageId := Nat
 abbrev SlotId := Nat
+abbrev ChannelId := Nat
 
 inductive DomainState where
   | absent
@@ -53,6 +54,8 @@ structure State where
   threads : ThreadId -> Option DomainId
   pages : PageId -> PageOwner
   slots : SlotId -> SlotOwner
+  queues : ChannelId -> List SlotId
+  credit : DomainId -> Nat
   context : CpuContext
 
 def State.initial : State where
@@ -60,7 +63,15 @@ def State.initial : State where
   threads := fun _ => none
   pages := fun _ => .free
   slots := fun _ => .free
+  queues := fun _ => []
+  credit := fun _ => 0
   context := .kernel
+
+/-! The channel queue is indexed by the receiving domain, so `ChannelId` and
+`DomainId` share the same representation in this slice.  `credit` is the
+per-domain transfer budget consumed by a successful send; it is the abstract
+counterpart of the concrete `kappa.budget` field and is independent of the
+allocation budget stored inside `DomainState`. -/
 
 def update [DecidableEq alpha] (f : alpha -> beta) (key : alpha) (value : beta) :
     alpha -> beta :=

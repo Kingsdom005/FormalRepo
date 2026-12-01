@@ -11,6 +11,11 @@ individual instructions.
 
 namespace LARTS
 
+/-! Bounded channel transfer parameters: one slot consumes one unit of transfer
+credit and the receiving channel queue has a fixed capacity. -/
+def sendCredit : Nat := 1
+def sendCapacity : Nat := 4
+
 inductive Event where
   | admit (domain : DomainId) (limit : Nat)
   | spawn (domain : DomainId) (thread : ThreadId)
@@ -43,6 +48,20 @@ def Outcome.acceptedFlag : Outcome -> Bool
 def isActive : DomainState -> Bool
   | .active _ _ _ _ _ => true
   | .absent | .dead => false
+
+/-! The abstract send guard, factored out so the refinement side can prove
+   rejection by showing this single Boolean is false. -/
+def SendGuardProp (s : State) (slot : SlotId) (sender receiver : DomainId) : Prop :=
+  s.slots slot = .held sender ∧ isActive (s.domains receiver) = true ∧
+  (s.queues receiver).length < sendCapacity ∧ sendCredit <= s.credit sender
+
+instance sendGuardDecidable (s : State) (slot : SlotId) (sender receiver : DomainId) :
+    Decidable (SendGuardProp s slot sender receiver) := by
+  unfold SendGuardProp
+  infer_instance
+
+def sendEnabled (s : State) (slot : SlotId) (sender receiver : DomainId) : Bool :=
+  decide (SendGuardProp s slot sender receiver)
 
 def clearDomainPage (domain : DomainId) (owner : PageOwner) : PageOwner :=
   match owner with
@@ -115,8 +134,11 @@ def exec (s : State) : Event -> Outcome
         .accepted { s with pages := update s.pages page .free }
       else .rejected
   | .send slot sender receiver =>
-      if s.slots slot = .held sender && isActive (s.domains receiver) then
-        .accepted { s with slots := update s.slots slot (.inTransit sender receiver) }
+      if sendEnabled s slot sender receiver then
+        .accepted { s with
+          slots := update s.slots slot (.inTransit sender receiver),
+          queues := update s.queues receiver (s.queues receiver ++ [slot]),
+          credit := update s.credit sender (s.credit sender - sendCredit) }
       else .rejected
   | .receive slot sender receiver =>
       if s.slots slot = .inTransit sender receiver then
@@ -144,6 +166,8 @@ def exec (s : State) : Event -> Outcome
         threads := clearDomainThread s.threads domain
         pages := fun page => clearDomainPage domain (s.pages page)
         slots := fun slot => clearDomainSlot domain (s.slots slot)
+        queues := update s.queues domain []
+        credit := update s.credit domain 0
         context := clearDomainContext s.context domain
       }
 
