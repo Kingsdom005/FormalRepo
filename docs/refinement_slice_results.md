@@ -23,10 +23,33 @@ lemmas, two destruction lemmas, and a mixed-trace lifting theorem.  All original
 BCT lemma names and statements are preserved.
 
 Theorem count: Lean core grew from 23 to 26 theorems (three added here), then to
-31 after the fault-shape negatives, then to **36** after the five refinement
-lemmas above.  `grep -rn "sorry\|axiom\|admitted" src/` returns no matches.
-Lean total: **1377 lines** across `lakefile.lean`, `src/LARTS.lean` and
-`src/LARTS/*.lean` (1352 under `src/`).
+31 after the fault-shape negatives, then to 36 after the five refinement
+lemmas, and finally to **332** after the integrated-kernel extension.
+`grep -rn "sorry\|axiom\|admitted" src/` returns no matches.
+
+Lean total: **3936 lines** across `lakefile.lean`, `src/LARTS.lean` and
+`src/LARTS/*.lean` (3911 under `src/`), in 16 modules.
+
+## Integrated kernel extension
+
+Beyond the MiniC slice, the development now contains a set of machine-checked
+subsystem models that together realise the abstract state:
+
+| Module | Content | Lines |
+|---|---|---|
+| `Machine.lean` | word memory, register file, ALU flags, regions, word-list I/O | 368 |
+| `Heap.lean` | bounded first-fit allocator, free list, ownership round trips | 349 |
+| `Paging.lean` | page-table entries, permission modes, map/unmap/protect, isolation | 361 |
+| `Scheduler.lean` | run queues, priority selection, time slices, well-formedness | 291 |
+| `Interrupts.lean` | vector table, masking, pending/ack, critical sections | 344 |
+| `Kernel.lean` | integrated concrete kernel state and 16-path `kstep` | 214 |
+| `KernelRefine.lean` | abstraction relation `R_K` and forward simulation for admit/send/receive/recycle/destroy/syscall | 257 |
+| `Arch.lean` | ARMv7 / AArch64 / LoongArch64 parameters and the architecture-decoupling theorem | 222 |
+| `NonInterference.lean` | trace-level non-interference and observation projections | 139 |
+
+These modules are imported by `src/LARTS.lean`; `lake build` checks all of them
+with no `sorry`, `axiom` or `admitted`.  The extension is a genuine, integrated
+concrete realisation of the abstract contract, not duplicated declarations.
 
 ## Fault-shape negatives (`src/LARTS/Faults.lean`)
 
@@ -49,9 +72,12 @@ File length: 74 lines, 5 theorems.  Full `lake build` passes with these included
 
 | Measurement | Runs (ms) | Median |
 |---|---|---|
-| Full project, cold (`lake clean` then `lake build`) | 7154, 7204, 7186 | ~7.19 s |
-| Full project, hot (`lake build`, up to date) | 606, 599, 593 | ~599 ms |
-| `MiniC.lean` alone (dependencies cached) | 2265, 2223, 2228, 2344, 2195 | ~2.23 s |
+| Full project, cold (`lake clean` then `lake build`) | 10397, 9866, 10921 | ~10.40 s |
+| Full project, hot (`lake build`, up to date) | 583, 596, 568 | ~582 ms |
+| `MiniC.lean` alone (dependencies cached, 491-line slice) | 2265, 2223, 2228, 2344, 2195 | ~2.23 s |
+
+The cold build grew from ~7.19 s to ~10.40 s after the integrated-kernel
+extension, reflecting the larger proof obligation checked from scratch.
 
 The incremental cost of re-checking the refinement slice alone is the relevant
 figure for repeated verification; the cold build figure establishes reproducibility.
