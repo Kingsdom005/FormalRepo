@@ -27,8 +27,8 @@ Theorem count: Lean core grew from 23 to 26 theorems (three added here), then to
 lemmas, and finally to **332** after the integrated-kernel extension.
 `grep -rn "sorry\|axiom\|admitted" src/` returns no matches.
 
-Lean total: **3936 lines** across `lakefile.lean`, `src/LARTS.lean` and
-`src/LARTS/*.lean` (3911 under `src/`), in 16 modules.
+Lean total: **4092 lines** across `lakefile.lean`, `src/LARTS.lean` and
+`src/LARTS/*.lean`, in 17 modules after adding the bounded exhaustive audit.
 
 ## Integrated kernel extension
 
@@ -72,27 +72,34 @@ File length: 74 lines, 5 theorems.  Full `lake build` passes with these included
 
 | Measurement | Runs (ms) | Median |
 |---|---|---|
-| Full project, cold (`lake clean` then `lake build`) | 10397, 9866, 10921 | ~10.40 s |
-| Full project, hot (`lake build`, up to date) | 583, 596, 568 | ~582 ms |
-| `MiniC.lean` alone (dependencies cached, 491-line slice) | 2265, 2223, 2228, 2344, 2195 | ~2.23 s |
+| Full project, cold (`lake clean` then `lake build`) | 10904, 10894, 10905 | ~10.90 s |
+| Full project, hot (`lake build`, up to date) | 638, 630, 639, 645, 630 | ~634 ms |
+| `MiniC.lean` alone (dependencies cached, 491-line slice) | 2293, 2310, 2329 | ~2.31 s |
 
-The cold build grew from ~7.19 s to ~10.40 s after the integrated-kernel
-extension, reflecting the larger proof obligation checked from scratch.
+The cold build grew from ~7.19 s to ~10.90 s after the integrated-kernel
+extension and the bounded exhaustive audit, reflecting the larger checked
+artefact.
 
 The incremental cost of re-checking the refinement slice alone is the relevant
 figure for repeated verification; the cold build figure establishes reproducibility.
 
 ## Mutation testing (negative controls)
 
-Three mutants of `step_send` were compiled; each must be rejected by the lemmas.
+Eight mutants covering all three discharged paths were compiled; each must be
+rejected by the lemmas.
 
 | Mutant | Change | Result |
 |---|---|---|
 | M1 | drop the queue-capacity conjunct from `CGuard` | rejected (6 errors) |
 | M2 | drop the transfer-credit conjunct from `CGuard` | rejected (8 errors) |
 | M3 | make the rejected branch mutate the budget field | rejected (2 errors) |
+| M4 | drop the domain-active conjunct from `CMapGuard` | rejected (5 errors) |
+| M5 | let mapping accept a non-free page | rejected (5 errors) |
+| M6 | drop the page-map field from `R_C` | rejected (12 errors) |
+| M7 | drop the credit field from `R_C` | rejected (12 errors) |
+| M8 | let destruction keep domain-owned slots | rejected (2 errors) |
 
-All 3/3 mutants rejected; baseline still compiles.  Script: `scripts/mutation_test.js`.
+All 8/8 mutants rejected; baseline still compiles.  Script: `scripts/mutation_test.js`.
 
 ## Trace replay (`#eval`)
 
@@ -108,6 +115,29 @@ the second component of `cstep` (or `stepC` for mixed traces).
 | one successful send, then destroy the sender | `[true,true]` | mixed send/reclamation path |
 
 These are reproducible via `lake build` (the `#eval` lines print on stdout).
+
+## Bounded exhaustive differential audit (`src/LARTS/Explore.lean`)
+
+The five replay traces above are illustrative.  To remove reliance on hand-picked
+traces, `Explore.lean` enumerates **all** action sequences over a finite alphabet
+of seven actions (three sends, two private mappings, two destructions) up to
+length four and checks, at every prefix, (i) concrete/abstract accept flags agree,
+(ii) the abstract successor stays well formed on a finite probe domain, and
+(iii) the field projection of `R_C` is preserved.  The audit is executable only;
+it is a differential check of the two definitions, not an added soundness source.
+
+| Depth | Traces enumerated | Agreements | Disagreements |
+|---|---|---|---|
+| 0 | 1 | 1 | 0 |
+| 1 | 7 | 7 | 0 |
+| 2 | 49 | 49 | 0 |
+| 3 | 343 | 343 | 0 |
+| 4 | 2401 | 2401 | 0 |
+
+Total 2801 traces, zero disagreements.  A negative control that breaks `R_C`
+in the initial concrete state is rejected at step zero (`stepAgreement = false`),
+so the audit is not vacuous.  Running the audit alone takes 4.09 s; it is part of
+`lake build` through `src/LARTS.lean`.
 
 ## Scope boundary
 

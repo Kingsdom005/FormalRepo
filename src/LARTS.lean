@@ -13,6 +13,7 @@ import LARTS.Safety
 import LARTS.Footprint
 import LARTS.MiniC
 import LARTS.Faults
+import LARTS.Explore
 
 /-!
 Machine-checked semantic core for the LARTS unified execution model.

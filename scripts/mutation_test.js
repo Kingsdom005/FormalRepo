@@ -1,6 +1,6 @@
 // Mutation testing for the MiniC refinement slice.
-// Each mutant breaks one guard of step_send; the three lemmas must reject it.
-// Usage: node scripts/mutation_test.js
+// Each mutant breaks one guard or one correspondence field; the lemmas must
+// reject it. Usage: node scripts/mutation_test.js
 const fs = require('fs');
 const { execSync } = require('child_process');
 
@@ -27,6 +27,36 @@ const mutants = [
     // Rejected branch returns a mutated state instead of c itself.
     from: '    (c, false)\n\ndef R_C',
     to: '    ({ c with budget := fun x => c.budget x + 1 }, false)\n\ndef R_C',
+  },
+  {
+    name: 'M4-drop-map-active-guard',
+    // Drop the domain-active conjunct from CMapGuard.
+    from: 'def CMapGuard (c : CState) (domain : DomainId) (page : PageId) : Prop :=\n  c.active domain = true ∧ c.pages page = .free',
+    to: 'def CMapGuard (c : CState) (domain : DomainId) (page : PageId) : Prop :=\n  c.pages page = .free',
+  },
+  {
+    name: 'M5-map-occupied-page',
+    // Let mapping accept a page that is not free.
+    from: 'def CMapGuard (c : CState) (domain : DomainId) (page : PageId) : Prop :=\n  c.active domain = true ∧ c.pages page = .free',
+    to: 'def CMapGuard (c : CState) (domain : DomainId) (page : PageId) : Prop :=\n  c.active domain = true',
+  },
+  {
+    name: 'M6-correspondence-drops-pages',
+    // Break R_C by dropping the page-map field correspondence.
+    from: '  c.pages = s.pages ∧\n  c.threads = s.threads ∧',
+    to: '  c.threads = s.threads ∧',
+  },
+  {
+    name: 'M7-correspondence-drops-budget',
+    // Break R_C by dropping the credit field correspondence.
+    from: '  c.budget = s.credit ∧\n  c.pages = s.pages ∧',
+    to: '  c.pages = s.pages ∧',
+  },
+  {
+    name: 'M8-destroy-keeps-slots',
+    // Destruction must clear slots owned by the domain.
+    from: '    hdr := fun slot => clearDomainSlot domain (c.hdr slot)',
+    to: '    hdr := c.hdr',
   },
 ];
 
