@@ -46,7 +46,7 @@
       "title": "Non-vacuous machine checking",
       "question": "Are the preservation results machine-checked, and do the guards exclude the states they claim to exclude?",
       "artefacts": [
-        "349 theorem/lemma declarations checked by Lean 4.3",
+        "400 theorem/lemma declarations checked by Lean 4.3",
         "zero sorry/axiom/admitted in the default build path",
         "scripts/mutation_test.js: fourteen mutants",
         "src/PACT/Explore.lean: 3060 bounded traces (2801 transfer/map/destroy plus 259 control-path)"
@@ -58,7 +58,7 @@
       "question": "Do the guards correspond to isolation faults with a provenance independent of this development?",
       "artefacts": [
         "src/PACT/Faults.lean: nine negative-control theorems",
-        "six publicly documented fault shapes (CVE-2026-9771, CVE-2026-12631, CVE-2026-94192, CVE-2026-95108 and the two earlier shapes)"
+        "six publicly documented fault shapes (CVE-2026-87041, CVE-2026-9771, CVE-2026-94192, CVE-2026-95108 and the two earlier shapes)"
       ],
       "checks": ["faultTheorems", "faultProvenance"]
     },
@@ -89,10 +89,10 @@
     }
   },
   "expectedTimingsMs": {
-    "cold": 11155,
-    "hot": 473,
-    "slice": 2175,
-    "audit": 5057
+    "cold": 14595,
+    "hot": 520,
+    "slice": 2624,
+    "audit": 5508
   },
   "sourceAnchors": [
     "cpukit/libenhance/kernel/rtems_syscall.c",

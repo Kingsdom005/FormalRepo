@@ -1,6 +1,6 @@
 # PACT artifact 验证结果快照
 
-运行时间：2026-12-08。环境：Lean 4.3.0、Lake 5.0.0、Node.js 22，Windows。
+运行时间：2026-12-08（本次重跑）。环境：Lean 4.3.0、Lake 5.0.0、Node.js 22，Windows。
 命令：`node verification/run.js --all --json --repeat 3`。
 机器可读原始输出见 `results.json`；复核方法见 `MANUAL.md`。
 
@@ -34,10 +34,10 @@
 
 | 模式 | 中位数 | 样本（ms） | `config.json` 参考 |
 |---|---:|---|---:|
-| cold | 14416 ms | 13621, 14416, 15251 | 11155 ms |
-| hot | 515 ms | 520, 511, 515 | 473 ms |
-| slice（MiniC） | 2504 ms | 2886, 2504, 2443 | 2175 ms |
-| audit（Explore） | 5814 ms | 5814 | 5057 ms |
+| cold | 14595 ms | 14829, 14595, 13967 | 11155 ms |
+| hot | 520 ms | 535, 520, 517 | 473 ms |
+| slice（MiniC） | 2624 ms | 2699, 2624, 2623 | 2175 ms |
+| audit（Explore） | 5508 ms | 5508 | 5057 ms |
 
 说明：RQ5 只报告数字，不做 pass/fail 判定。绝对数值受机器负载与测量路径影响；
 相对关系（hot ≪ cold，audit 单独运行更慢）与论文记录一致。
