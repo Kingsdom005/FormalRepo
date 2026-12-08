@@ -63,6 +63,22 @@ lake build
 node scripts/mutation_test.js
 ```
 
+## 分 RQ 验证
+
+`verification/` 提供 artifact 的可复现运行配置与人工核查手册：
+
+```bash
+node verification/run.js --all              # RQ1--RQ5 全部检查
+node verification/run.js --rq RQ2 --json    # 单项，结构化输出
+node verification/run.js --list             # 列出 RQ
+node verification/run.js --rq RQ5 --repeat 3
+```
+
+- `verification/config.json`：RQ → artefact → 命令 → 期望信号；
+- `verification/run.js`：统一入口，自动封装 Windows 精简环境；
+- `verification/MANUAL.md`：每个 RQ 的人工核查步骤与失败排查；
+- `verification/RESULTS.md`、`results.json`：一次全量运行的实测快照。
+
 ## 可信声明
 
 仓库默认构建根不含 `sorry`、`axiom` 或 admitted proof。结论范围是“PACT 核心抽象

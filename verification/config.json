@@ -1,0 +1,89 @@
+{
+  "name": "PACT verification artifact",
+  "version": "1.0",
+  "leanToolchain": "leanprover/lean4:v4.3.0",
+  "lakeVersion": "5.0.0",
+  "description": "Machine-readable mapping from paper RQs to Lean artefacts and the executable checks that reproduce their evidence.",
+  "paths": {
+    "source": "src/PACT",
+    "root": "src/PACT.lean",
+    "mutationScript": "scripts/mutation_test.js",
+    "manuscript": "../manuscript.tex"
+  },
+  "expect": {
+    "declarations": 332,
+    "eventConstructors": 14,
+    "architectureInstances": 3,
+    "wellFormedFields": 2,
+    "paperInvariants": 6,
+    "miniCLemmas": 8,
+    "faultTheorems": 5,
+    "boundedTraces": 2801,
+    "mutants": 8,
+    "mutantsRejected": 8
+  },
+  "rq": {
+    "RQ1": {
+      "title": "Expressiveness",
+      "question": "Can one architecture-decoupled semantics express the isolation behaviour of every path that can change protection or resource state?",
+      "artefacts": [
+        "src/PACT/Semantics.lean:14 event constructors",
+        "src/PACT/Safety.lean:WellFormed cross-component obligations",
+        "src/PACT/Arch.lean:three architecture parameter records"
+      ],
+      "checks": ["eventConstructors", "wellFormedFields", "architectureInstances", "paperInvariants"]
+    },
+    "RQ2": {
+      "title": "Non-vacuous machine checking",
+      "question": "Are the preservation results machine-checked, and do the guards exclude the states they claim to exclude?",
+      "artefacts": [
+        "332 theorem/lemma declarations checked by Lean 4.3",
+        "zero sorry/axiom/admitted in the default build path",
+        "scripts/mutation_test.js: eight mutants",
+        "src/PACT/Explore.lean: 2801 bounded traces"
+      ],
+      "checks": ["declarations", "forbiddenTokens", "lakeBuild", "mutants", "boundedAudit"]
+    },
+    "RQ3": {
+      "title": "External validity of the guards",
+      "question": "Do the guards correspond to isolation faults with a provenance independent of this development?",
+      "artefacts": [
+        "src/PACT/Faults.lean: five negative-control theorems",
+        "three publicly documented fault shapes with independent provenance"
+      ],
+      "checks": ["faultTheorems", "faultProvenance"]
+    },
+    "RQ4": {
+      "title": "Implementation inheritance",
+      "question": "Can an abstract contract be inherited by executable code on an isolation-critical path, and is that code anchored in a real kernel?",
+      "artefacts": [
+        "src/PACT/MiniC.lean: eight refinement lemmas",
+        "manuscript.tex: source anchors in the host extension layer"
+      ],
+      "checks": ["miniCLemmas", "sourceAnchors"]
+    },
+    "RQ5": {
+      "title": "Checking cost and incrementality",
+      "question": "Is the checking cost compatible with incremental use of the contract?",
+      "artefacts": [
+        "cold build of the whole development",
+        "hot incremental build",
+        "MiniC slice-only check",
+        "bounded audit alone"
+      ],
+      "checks": ["timing"]
+    }
+  },
+  "expectedTimingsMs": {
+    "cold": 10900,
+    "hot": 634,
+    "slice": 2310,
+    "audit": 4090
+  },
+  "sourceAnchors": [
+    "cpukit/libenhance/kernel/rtems_syscall.c",
+    "cpukit/libenhance/space/rtems_mmspace.c",
+    "cpukit/libenhance/classic/rtemsenhanceexit.c"
+  ],
+  "faultProvenance": ["Zephyr", "ThreadX", "Tock"]
+}

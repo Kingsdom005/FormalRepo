@@ -1,0 +1,170 @@
+{
+  "config": "1.0",
+  "stats": {
+    "declarations": 332,
+    "eventConstructors": 14,
+    "architectureInstances": 3,
+    "wellFormedFields": 2,
+    "paperInvariants": 6,
+    "forbidden": 0,
+    "miniCLemmas": 8,
+    "faultTheorems": 5,
+    "faultProvenance": 3,
+    "sourceAnchors": 3
+  },
+  "results": [
+    {
+      "rq": "RQ1",
+      "title": "Expressiveness",
+      "pass": true,
+      "checks": [
+        {
+          "name": "event constructors",
+          "pass": true,
+          "detail": "14/14"
+        },
+        {
+          "name": "WellFormed fields",
+          "pass": true,
+          "detail": "2/2"
+        },
+        {
+          "name": "architecture instances",
+          "pass": true,
+          "detail": "3/3"
+        },
+        {
+          "name": "paper invariants I1-I6",
+          "pass": true,
+          "detail": "6/6"
+        }
+      ]
+    },
+    {
+      "rq": "RQ2",
+      "title": "Non-vacuous machine checking",
+      "pass": true,
+      "checks": [
+        {
+          "name": "theorem/lemma declarations",
+          "pass": true,
+          "detail": "332/332"
+        },
+        {
+          "name": "no sorry/axiom/admitted",
+          "pass": true,
+          "detail": "0 found"
+        },
+        {
+          "name": "lake build",
+          "pass": true,
+          "detail": "exit 0; 431 ms"
+        },
+        {
+          "name": "mutants rejected",
+          "pass": true,
+          "detail": "8/8; baseline OK"
+        },
+        {
+          "name": "bounded audit",
+          "pass": true,
+          "detail": "2801/2801 traces, 0 disagreements"
+        }
+      ]
+    },
+    {
+      "rq": "RQ3",
+      "title": "External validity of the guards",
+      "pass": true,
+      "checks": [
+        {
+          "name": "fault-shape theorems",
+          "pass": true,
+          "detail": "5/5"
+        },
+        {
+          "name": "independent provenance labels",
+          "pass": true,
+          "detail": "3/3"
+        }
+      ]
+    },
+    {
+      "rq": "RQ4",
+      "title": "Implementation inheritance",
+      "pass": true,
+      "checks": [
+        {
+          "name": "MiniC refinement lemmas",
+          "pass": true,
+          "detail": "8/8"
+        },
+        {
+          "name": "host-kernel source anchors",
+          "pass": true,
+          "detail": "3/3"
+        }
+      ]
+    },
+    {
+      "rq": "RQ5",
+      "title": "Checking cost and incrementality",
+      "pass": true,
+      "checks": [
+        {
+          "name": "cold timing",
+          "pass": true,
+          "detail": "8913 ms (samples: 8913, 8896, 8975; paper reference 10900 ms)"
+        },
+        {
+          "name": "hot timing",
+          "pass": true,
+          "detail": "403 ms (samples: 403, 420, 397; paper reference 634 ms)"
+        },
+        {
+          "name": "slice timing",
+          "pass": true,
+          "detail": "1766 ms (samples: 1827, 1766, 1750; paper reference 2310 ms)"
+        },
+        {
+          "name": "audit timing",
+          "pass": true,
+          "detail": "3549 ms (samples: 3549; paper reference 4090 ms)"
+        }
+      ],
+      "measured": {
+        "cold": {
+          "medianMs": 8913,
+          "samples": [
+            8913,
+            8896,
+            8975
+          ]
+        },
+        "hot": {
+          "medianMs": 403,
+          "samples": [
+            403,
+            420,
+            397
+          ]
+        },
+        "slice": {
+          "medianMs": 1766,
+          "samples": [
+            1827,
+            1766,
+            1750
+          ]
+        },
+        "audit": {
+          "medianMs": 3549,
+          "samples": [
+            3549
+          ]
+        }
+      },
+      "note": "Timings are machine- and load-dependent and are reported, not used as a pass/fail criterion."
+    }
+  ]
+}
