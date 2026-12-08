@@ -1,7 +1,7 @@
 {
   "config": "1.0",
   "stats": {
-    "declarations": 349,
+    "declarations": 390,
     "eventConstructors": 14,
     "architectureInstances": 3,
     "wellFormedFields": 2,
@@ -10,7 +10,12 @@
     "miniCLemmas": 14,
     "faultTheorems": 9,
     "faultProvenance": 3,
-    "sourceAnchors": 3
+    "sourceAnchors": 3,
+    "archAxiomTheorems": 11,
+    "necessityTheorems": 5,
+    "patternInstances": 6,
+    "cExtractTheorems": 8,
+    "cSubsetLemmas": 9
   },
   "results": [
     {
@@ -37,6 +42,16 @@
           "name": "paper invariants I1-I6",
           "pass": true,
           "detail": "6/6"
+        },
+        {
+          "name": "generic architecture axioms",
+          "pass": true,
+          "detail": "11/11"
+        },
+        {
+          "name": "necessity results",
+          "pass": true,
+          "detail": "5/5"
         }
       ]
     },
@@ -48,7 +63,7 @@
         {
           "name": "theorem/lemma declarations",
           "pass": true,
-          "detail": "349/349"
+          "detail": "390/390"
         },
         {
           "name": "no sorry/axiom/admitted",
@@ -58,7 +73,7 @@
         {
           "name": "lake build",
           "pass": true,
-          "detail": "exit 0; 471 ms"
+          "detail": "exit 0; 2095 ms"
         },
         {
           "name": "mutants rejected",
@@ -103,6 +118,21 @@
           "name": "host-kernel source anchors",
           "pass": true,
           "detail": "3/3"
+        },
+        {
+          "name": "refinement pattern instances",
+          "pass": true,
+          "detail": "6/6"
+        },
+        {
+          "name": "C guard extraction theorems",
+          "pass": true,
+          "detail": "8/8"
+        },
+        {
+          "name": "C subset equivalence lemmas",
+          "pass": true,
+          "detail": "9/9"
         }
       ]
     },
@@ -114,53 +144,53 @@
         {
           "name": "cold timing",
           "pass": true,
-          "detail": "10998 ms (samples: 10998, 11240, 10991; paper reference 11155 ms)"
+          "detail": "11898 ms (samples: 12517, 11876, 11898; paper reference 11155 ms)"
         },
         {
           "name": "hot timing",
           "pass": true,
-          "detail": "457 ms (samples: 433, 485, 457; paper reference 473 ms)"
+          "detail": "444 ms (samples: 444, 438, 451; paper reference 473 ms)"
         },
         {
           "name": "slice timing",
           "pass": true,
-          "detail": "2259 ms (samples: 2403, 2210, 2259; paper reference 2175 ms)"
+          "detail": "2181 ms (samples: 2134, 2228, 2181; paper reference 2175 ms)"
         },
         {
           "name": "audit timing",
           "pass": true,
-          "detail": "5232 ms (samples: 5232; paper reference 5057 ms)"
+          "detail": "5048 ms (samples: 5048; paper reference 5057 ms)"
         }
       ],
       "measured": {
         "cold": {
-          "medianMs": 10998,
+          "medianMs": 11898,
           "samples": [
-            10998,
-            11240,
-            10991
+            12517,
+            11876,
+            11898
           ]
         },
         "hot": {
-          "medianMs": 457,
+          "medianMs": 444,
           "samples": [
-            433,
-            485,
-            457
+            444,
+            438,
+            451
           ]
         },
         "slice": {
-          "medianMs": 2259,
+          "medianMs": 2181,
           "samples": [
-            2403,
-            2210,
-            2259
+            2134,
+            2228,
+            2181
           ]
         },
         "audit": {
-          "medianMs": 5232,
+          "medianMs": 5048,
           "samples": [
-            5232
+            5048
           ]
         }
       },

@@ -19,7 +19,11 @@ Mathlib 或外部 tactic 包。
 - 事件写足迹给出保守的“未改变字段”定理，支撑轨迹级局部非干扰。
 - MiniC 的 admit / switch / syscall / map / send / destroy 六条切片具有前向精化
   引理；有界穷举审计覆盖 3060 条轨迹且无分歧，14 个变异体全部被证明拒绝。
-- ARMv7、AArch64、LoongArch64 作为参数实例满足统一的入口/返回契约。
+- ARMv7、AArch64、LoongArch64 作为参数实例满足统一的入口/返回契约；`ArchAxioms`
+  四字段接口把解耦定理推广到任意符合接口的参数，并证明模式区分性是忠实解码的
+  必要条件。
+- `RefinementPattern` 把六条路径共有的轨迹归纳证明一次并实例化六次；C 表达式抽取
+  与 Clight 子集执行分别给出 guard 的双向抽取等价和逐步等价 + 有限序列组合定理。
 
 ## 目录
 
@@ -41,6 +45,10 @@ src/PACT/Arch.lean        三种架构参数与解耦定理
 src/PACT/MiniC.lean       六条精化路径与轨迹回放
 src/PACT/Faults.lean      公开故障形态的负控定理
 src/PACT/Explore.lean     有界穷举差分审计
+src/PACT/Generic.lean     架构公理接口与必要性结果
+src/PACT/Pattern.lean     通用精化模式定理与六实例
+src/PACT/CExpr.lean       C guard 表达式抽取与双向等价
+src/PACT/CSubset.lean     Clight 子集逐步等价与组合定理
 docs/formalization.md     建模边界与论文性质对照
 docs/theorem_inventory.md 定理—源文件—论文性质清单
 docs/refinement_slice_results.md  实测数据

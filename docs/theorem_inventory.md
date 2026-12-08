@@ -33,5 +33,14 @@
 | MiniC | `cdestroy_reclaims`、`csend_trace_lifts`、`mixed_trace_lifts` | 回收完备性与六路轨迹提升 | checked |
 | Faults | `inverted_accepts_kernel_page`、`forged_owner_rejected`、`forged_admission_rejected`、`dangling_thread_switch_rejected`、`incomplete_reclaim_breaks_threadsActive`、`pact_destroy_clears_binding` | 六类公开故障形态负控 | checked |
 | Explore | `stepAgreement` 有界穷举 | 3060 条轨迹差分审计（两组字母表） | checked |
+| Generic | `archAxioms_of_params`、`archAxioms_decode_faithful`、`archAxioms_decoding_independent` | 架构公理接口与参数无关解码 | checked |
+| Generic | `raw_user_decoding_iff_modes_distinct`、`no_collapse_with_faithful_decoding` | 模式区分性是忠实解码的必要条件 | checked |
+| Pattern | `pattern_iter_lifts`、`pattern_step_simulates`、`pattern_step_rejects` | 通用精化模式与一次轨迹归纳 | checked |
+| Pattern | `sendPattern`、`mapPattern`、`admitPattern`、`switchPattern`、`syscallPattern`、`destroyPattern` | 六条路径为模式实例 | checked |
+| CExpr | `send_extract_sound`、`send_extract_complete`、`send_extract_iff` 及其余四条 `*_extract_iff` | C guard 抽取的双向等价 | checked |
+| CExpr | `extracted_sites_count`、`destroy_extract_irrelevant` | 源码站点数据与无守卫回收 | checked |
+| CSubset | `send_stmt_equiv`、`map_stmt_equiv`、`admit_stmt_equiv`、`switch_stmt_equiv`、`syscall_stmt_equiv`、`destroy_stmt_equiv` | C 语句与 MiniC 规则逐步等价 | checked |
+| CSubset | `csubset_composition_preserves_contract`、`six_c_slices_compose` | 有限序列组合保持契约 | checked |
 
-构建成功才可将状态标记为 `checked`。仓库不声称任何 C/汇编实现已经完成全程序精化。
+构建成功才可将状态标记为 `checked`。仓库不声称任何 C/汇编实现已经完成全程序精化；
+C 表达式与语句子集不含指针、动态分配与并发，抽取是对建模子集的理想化。

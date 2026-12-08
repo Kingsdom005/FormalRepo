@@ -33,7 +33,8 @@
 **命令**：`node verification/run.js --rq RQ1`
 
 **期望**：`event constructors 14/14`、`WellFormed fields 2/2`、
-`architecture instances 3/3`、`paper invariants I1-I6 6/6`。
+`architecture instances 3/3`、`paper invariants I1-I6 6/6`、
+`generic architecture axioms 11/11`、`necessity results 5/5`。
 
 **人工核查**：
 
@@ -44,15 +45,21 @@
    I1--I6 六行，确认每个论文性质都有机器表示或定理。
 3. 打开 `src/PACT/Arch.lean`，确认 `armv7`、`aarch64`、`loongarch64` 三个
    `ArchParams` 实例，并确认它们没有给 State 增加新字段。
+4. 打开 `src/PACT/Generic.lean`，定位 `structure ArchAxioms`（四个字段）与
+   `archAxioms_of_params`；核对 11 条以 `archAxioms_`/`*_axioms` 开头的泛型定理，
+   确认它们对任意符合接口的参数量化，而非枚举三个 ISA。
+5. 同文件中定位 `RawArchParams`、`raw_user_decoding_iff_modes_distinct` 与
+   `no_collapse_with_faithful_decoding`，确认「忠实解码 ⟺ 模式数不同」的双向
+   证明；`collapsedArch` 给出模式数相等时用户态被误判为核态的具体反例。
 
-**判定**：四项计数全部吻合即通过。RQ1 只覆盖“能改变保护或资源状态的事件”，
+**判定**：六项计数全部吻合即通过。RQ1 只覆盖“能改变保护或资源状态的事件”，
 普通指令作为 silent step 不在模型内。
 
 ## 2. RQ2 — 非空洞的机器检查
 
 **命令**：`node verification/run.js --rq RQ2`
 
-**期望**：`348/348` 声明、`0 found` 禁用词、`lake build` exit 0、
+**期望**：`390/390` 声明、`0 found` 禁用词、`lake build` exit 0、
 `14/14` mutants rejected 且 `baseline OK`、`3060/3060` traces、0 disagreements。
 
 **人工核查**：
@@ -95,7 +102,8 @@
 
 **命令**：`node verification/run.js --rq RQ4`
 
-**期望**：`14/14` MiniC 精化引理、`3/3` 宿主内核源码锚点。
+**期望**：`14/14` MiniC 精化引理、`3/3` 宿主内核源码锚点、
+`6/6` 证明模式实例、`8/8` C guard 抽取定理、`9/9` C 子集等价引理。
 
 **人工核查**：
 
@@ -111,11 +119,23 @@
    `cpukit/libenhance/kernel/rtems_syscall.c`、
    `cpukit/libenhance/space/rtems_mmspace.c`、
    `cpukit/libenhance/classic/rtemsenhanceexit.c`；确认每个投影都有可识别的 C 表达式。
-3. 检查边界：6/6 隔离关注点均有 discharged 切片，但 14 类事件中其余 8 类
+3. 打开 `src/PACT/Pattern.lean`，定位 `structure RefinementPattern`（三项义务）与
+   `pattern_iter_lifts`（一次通用归纳）；确认 `sendPattern`/`mapPattern`/`admitPattern`/
+   `switchPattern`/`syscallPattern`/`destroyPattern` 六个实例均由已检查的单步引理导出。
+4. 打开 `src/PACT/CExpr.lean`，定位 `inductive CExpr`、`evalCExpr` 与 8 条
+   `*_extract_*` 定理；核对 `send_extract_iff` 的双向证明（soundness + completeness）
+   与 `siteSyscall`/`siteSpace`/`siteExit`/`siteTask` 四个源码站点标签。
+5. 打开 `src/PACT/CSubset.lean`，定位 `inductive CStmt`、`cExec` 与六条
+   `*_stmt_equiv` 逐步等价定理，以及 `csubset_composition_preserves_contract`
+   组合定理；确认组合定理复用 `pattern_iter_lifts` 而非每条路径重新归纳。
+6. 检查边界：6/6 隔离关注点均有 discharged 切片，但 14 类事件中其余 8 类
    （spawn/stop/allocate/release/unmap/receive/recycle/syscallReturn）仍只有抽象规则
    与源码映射；弱内存、DMA、调度器 run queue 与完整 C/汇编实现仍不在范围内。
+   C 表达式/语句子集不含指针、动态分配与并发，抽取是对建模子集的理想化，不是
+   经过验证的 C 编译器。
 
-**判定**：引理与锚点齐全，且没有把“六条切片”表述为“已验证内核”。
+**判定**：引理、模式实例、抽取与组合证据、锚点齐全，且没有把“六条切片”表述为
+“已验证内核”。
 
 ## 5. RQ5 — 检查成本与增量性
 

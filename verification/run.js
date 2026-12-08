@@ -87,6 +87,10 @@ function staticChecks() {
   const faults = read(path.join(CONFIG.paths.source, 'Faults.lean'));
   const formalization = read('docs/formalization.md');
   const manuscript = read(CONFIG.paths.manuscript);
+  const generic = read(path.join(CONFIG.paths.source, 'Generic.lean'));
+  const pattern = read(path.join(CONFIG.paths.source, 'Pattern.lean'));
+  const cexpr = read(path.join(CONFIG.paths.source, 'CExpr.lean'));
+  const csubset = read(path.join(CONFIG.paths.source, 'CSubset.lean'));
 
   const declarations = countMatches(all, /^(?:theorem|lemma)\s+/gm);
   const eventConstructors = countMatches(
@@ -108,6 +112,16 @@ function staticChecks() {
   const faultTheorems = countMatches(faults, /^theorem\s+\w+/gm);
   const faultProvenance = CONFIG.faultProvenance.filter((p) => faults.includes(p)).length;
   const sourceAnchors = CONFIG.sourceAnchors.filter((p) => manuscript.includes(p)).length;
+  const archAxiomTheorems = countMatches(generic,
+    /^theorem\s+(?:archAxioms_\w+|(?:armv7|aarch64|loongarch64)_axioms|three_arch_decoding_independent)\b/gm);
+  const necessityTheorems = countMatches(generic,
+    /^theorem\s+(?:raw_\w+|no_\w+)\b/gm);
+  const patternInstances = countMatches(pattern,
+    /^def\s+\w+Pattern\b/gm);
+  const cExtractTheorems = countMatches(cexpr,
+    /^theorem\s+\w+_extract_\w+\b/gm);
+  const cSubsetLemmas = countMatches(csubset,
+    /^theorem\s+\w+/gm);
 
   return {
     declarations,
@@ -120,6 +134,11 @@ function staticChecks() {
     faultTheorems,
     faultProvenance,
     sourceAnchors,
+    archAxiomTheorems,
+    necessityTheorems,
+    patternInstances,
+    cExtractTheorems,
+    cSubsetLemmas,
   };
 }
 
@@ -131,7 +150,9 @@ function verifyRQ1(stats) {
     pass: stats.eventConstructors === e.eventConstructors
       && stats.wellFormedFields === e.wellFormedFields
       && stats.architectureInstances === e.architectureInstances
-      && stats.paperInvariants === e.paperInvariants,
+      && stats.paperInvariants === e.paperInvariants
+      && stats.archAxiomTheorems === e.archAxiomTheorems
+      && stats.necessityTheorems === e.necessityTheorems,
     checks: [
       check('event constructors', stats.eventConstructors === e.eventConstructors,
         `${stats.eventConstructors}/${e.eventConstructors}`),
@@ -141,6 +162,10 @@ function verifyRQ1(stats) {
         `${stats.architectureInstances}/${e.architectureInstances}`),
       check('paper invariants I1-I6', stats.paperInvariants === e.paperInvariants,
         `${stats.paperInvariants}/${e.paperInvariants}`),
+      check('generic architecture axioms', stats.archAxiomTheorems === e.archAxiomTheorems,
+        `${stats.archAxiomTheorems}/${e.archAxiomTheorems}`),
+      check('necessity results', stats.necessityTheorems === e.necessityTheorems,
+        `${stats.necessityTheorems}/${e.necessityTheorems}`),
     ],
   };
 }
@@ -196,12 +221,21 @@ function verifyRQ4(stats) {
   return {
     rq: 'RQ4',
     title: CONFIG.rq.RQ4.title,
-    pass: stats.miniCLemmas === e.miniCLemmas && stats.sourceAnchors === CONFIG.sourceAnchors.length,
+    pass: stats.miniCLemmas === e.miniCLemmas && stats.sourceAnchors === CONFIG.sourceAnchors.length
+      && stats.patternInstances === e.patternInstances
+      && stats.cExtractTheorems === e.cExtractTheorems
+      && stats.cSubsetLemmas === e.cSubsetLemmas,
     checks: [
       check('MiniC refinement lemmas', stats.miniCLemmas === e.miniCLemmas,
         `${stats.miniCLemmas}/${e.miniCLemmas}`),
       check('host-kernel source anchors', stats.sourceAnchors === CONFIG.sourceAnchors.length,
         `${stats.sourceAnchors}/${CONFIG.sourceAnchors.length}`),
+      check('refinement pattern instances', stats.patternInstances === e.patternInstances,
+        `${stats.patternInstances}/${e.patternInstances}`),
+      check('C guard extraction theorems', stats.cExtractTheorems === e.cExtractTheorems,
+        `${stats.cExtractTheorems}/${e.cExtractTheorems}`),
+      check('C subset equivalence lemmas', stats.cSubsetLemmas === e.cSubsetLemmas,
+        `${stats.cSubsetLemmas}/${e.cSubsetLemmas}`),
     ],
   };
 }

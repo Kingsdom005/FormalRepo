@@ -11,7 +11,7 @@
     "manuscript": "../manuscript.tex"
   },
   "expect": {
-    "declarations": 349,
+    "declarations": 390,
     "eventConstructors": 14,
     "architectureInstances": 3,
     "wellFormedFields": 2,
@@ -20,7 +20,12 @@
     "faultTheorems": 9,
     "boundedTraces": 3060,
     "mutants": 14,
-    "mutantsRejected": 14
+    "mutantsRejected": 14,
+    "archAxiomTheorems": 11,
+    "necessityTheorems": 5,
+    "patternInstances": 6,
+    "cExtractTheorems": 8,
+    "cSubsetLemmas": 9
   },
   "rq": {
     "RQ1": {
@@ -29,9 +34,11 @@
       "artefacts": [
         "src/PACT/Semantics.lean:14 event constructors",
         "src/PACT/Safety.lean:WellFormed cross-component obligations",
-        "src/PACT/Arch.lean:three architecture parameter records"
+        "src/PACT/Arch.lean:three architecture parameter records",
+        "src/PACT/Generic.lean:ArchAxioms interface and architecture-independent decoding",
+        "src/PACT/Generic.lean:necessity result for mode-distinctness"
       ],
-      "checks": ["eventConstructors", "wellFormedFields", "architectureInstances", "paperInvariants"]
+      "checks": ["eventConstructors", "wellFormedFields", "architectureInstances", "paperInvariants", "archAxiomTheorems", "necessityTheorems"]
     },
     "RQ2": {
       "title": "Non-vacuous machine checking",
@@ -58,9 +65,12 @@
       "question": "Can an abstract contract be inherited by executable code on an isolation-critical path, and is that code anchored in a real kernel?",
       "artefacts": [
         "src/PACT/MiniC.lean: fourteen refinement lemmas covering six of six isolation concerns",
+        "src/PACT/Pattern.lean: one generic refinement-pattern theorem with six instances",
+        "src/PACT/CExpr.lean: machine-checked guard extraction from host C expressions",
+        "src/PACT/CSubset.lean: Clight-like statement equivalence and composition theorem",
         "manuscript.tex: source anchors in the host extension layer"
       ],
-      "checks": ["miniCLemmas", "sourceAnchors"]
+      "checks": ["miniCLemmas", "sourceAnchors", "patternInstances", "cExtractTheorems", "cSubsetLemmas"]
     },
     "RQ5": {
       "title": "Checking cost and incrementality",

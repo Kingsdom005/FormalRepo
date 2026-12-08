@@ -31,13 +31,20 @@ original BCT lemma names and statements are preserved.
 
 Theorem count: Lean core grew from 23 to 26 theorems (three added here), then to
 31 after the fault-shape negatives, then to 36 after the five refinement
-lemmas, then to 332 after the integrated-kernel extension, and finally to
+lemmas, then to 332 after the integrated-kernel extension, then to
 **349** after discharging the remaining three isolation concerns, adding nine
-fault-shape negatives and the supporting frame theorems.
+fault-shape negatives and the supporting frame theorems, and finally to
+**390** after adding the generality results, the reusable proof pattern, the
+machine-checked guard extraction and the C-subset equivalence.
 `grep -rn "sorry\|axiom\|admitted" src/` returns no matches.
 
-Lean total: **4533 lines** across `lakefile.lean`, `src/PACT.lean` and
-`src/PACT/*.lean`, in 17 Lean modules.
+Lean total: **5312 lines** across `lakefile.lean`, `src/PACT.lean` and
+`src/PACT/*.lean`, in 20 Lean modules. The four modules added in the final
+batch are `Generic.lean` (architecture axiom interface and necessity result),
+`Pattern.lean` (generic refinement pattern, one trace induction, six instances),
+`CExpr.lean` (tagged C expression guard extraction with soundness and
+completeness) and `CSubset.lean` (Clight-like statement equivalence and
+composition theorem).
 
 ## Integrated kernel extension
 

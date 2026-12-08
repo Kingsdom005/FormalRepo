@@ -14,6 +14,10 @@ import PACT.Footprint
 import PACT.MiniC
 import PACT.Faults
 import PACT.Explore
+import PACT.Generic
+import PACT.Pattern
+import PACT.CExpr
+import PACT.CSubset
 
 /-!
 Machine-checked semantic core of the PACT model.
