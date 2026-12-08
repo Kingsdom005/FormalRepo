@@ -87,6 +87,9 @@ function staticChecks() {
   const faults = read(path.join(CONFIG.paths.source, 'Faults.lean'));
   const formalization = read('docs/formalization.md');
   const manuscript = read(CONFIG.paths.manuscript);
+  // Source anchors may live in the main paper or in the online appendix.
+  const supplementary = read('../supplementary.tex');
+  const paperWithAppendix = manuscript + '\n' + supplementary;
   const generic = read(path.join(CONFIG.paths.source, 'Generic.lean'));
   const pattern = read(path.join(CONFIG.paths.source, 'Pattern.lean'));
   const cexpr = read(path.join(CONFIG.paths.source, 'CExpr.lean'));
@@ -115,7 +118,7 @@ function staticChecks() {
     /^theorem\s+(?:csend|cmap|cdestroy|mixed|cadmit|cswitch|csyscallEnter|creceive)\w*/gm);
   const faultTheorems = countMatches(faults, /^theorem\s+\w+/gm);
   const faultProvenance = CONFIG.faultProvenance.filter((p) => faults.includes(p)).length;
-  const sourceAnchors = CONFIG.sourceAnchors.filter((p) => manuscript.includes(p)).length;
+  const sourceAnchors = CONFIG.sourceAnchors.filter((p) => paperWithAppendix.includes(p)).length;
   const archAxiomTheorems = countMatches(generic,
     /^theorem\s+(?:archAxioms_\w+|(?:armv7|aarch64|loongarch64)_axioms|three_arch_decoding_independent)\b/gm);
   const necessityTheorems = countMatches(generic,

@@ -123,10 +123,10 @@
     }
   },
   "expectedTimingsMs": {
-    "cold": 15424,
-    "hot": 506,
-    "slice": 2485,
-    "audit": 5425
+    "cold": 16721,
+    "hot": 530,
+    "slice": 2859,
+    "audit": 5765
   },
   "sourceAnchors": [
     "cpukit/libenhance/kernel/rtems_syscall.c",

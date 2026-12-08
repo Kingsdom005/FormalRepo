@@ -6,6 +6,9 @@
 ## 0. 前置条件与运行方式
 
 - Lean `v4.3.0`（`lean-toolchain`）、Lake `5.0.0`、Node.js 18+。
+- 前置工具链由 `lean-toolchain` 锁定为 Lean v4.3.0，依赖由 `lake-manifest.json` 锁定。
+  可用 `make verify` 或 Docker（`docker build -t pact-artifact . && docker run --rm pact-artifact`）
+  复现，见仓库 README。
 - 一键跑全部分项（约 1 分钟，其中 RQ5 含三次冷构建）：
 
   ```bash
@@ -59,8 +62,10 @@
 
 **命令**：`node verification/run.js --rq RQ2`
 
-**期望**：`400/400` 声明、`0 found` 禁用词、`lake build` exit 0、
+**期望**：`428/428` 声明、`0 found` 禁用词、`lake build` exit 0、
 `14/14` mutants rejected 且 `baseline OK`、`3060/3060` traces、0 disagreements。
+B 组新增结构另需核对：主继承定理 3/3、轨迹级非干扰 4/4、失败构造 7/7、
+架构接入成本 7/7。
 
 **人工核查**：
 
@@ -154,7 +159,7 @@
 
 **期望**：输出 cold / hot / slice / audit 四种模式的中位耗时与样本；脚本不做
 pass/fail 判定，因为时间依赖机器与负载。`config.json` 中的
-`expectedTimingsMs` 是 2026-12-08 本机实测 11155ms / 473ms / 2175ms / 5057ms
+`expectedTimingsMs` 是 2026-12-08 本机实测 16721ms / 530ms / 2859ms / 5765ms
 的参考值，论文中的实际测量数字以正文为准。
 
 **人工核查**：

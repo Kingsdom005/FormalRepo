@@ -51,31 +51,66 @@ src/PACT/Faults.lean      公开故障形态的负控定理
 src/PACT/Explore.lean     有界穷举差分审计
 src/PACT/Generic.lean     架构公理接口与必要性结果
 src/PACT/Pattern.lean     通用精化模式定理、七实例与最小性定理
+src/PACT/Inheritance.lean 统一继承主定理与 A→B 场景推论
+src/PACT/NonInterference.lean  域观察上的轨迹级非干扰
+src/PACT/FailureWitness.lean   条件义务的可判定失败构造
+src/PACT/PortCost.lean    新架构接入的四义务包与轨迹重放
 src/PACT/CExpr.lean       C guard 抽取、交换图与篡改负控
 src/PACT/CSubset.lean     Clight 子集逐步等价与组合定理
+src/PACT/Scenario.lean    A→B 场景的 #eval 轨迹与六项不变式打表
 docs/formalization.md     建模边界与论文性质对照
 docs/theorem_inventory.md 定理—源文件—论文性质清单
 docs/refinement_slice_results.md  实测数据
 scripts/mutation_test.js  变异测试脚本
+Dockerfile                锁工具链的容器复现环境
+Makefile                  make verify / rq1--rq5 入口
 ```
 
-## 构建
+## 构建与一键复现
+
+工具链由 `lean-toolchain` 固定为 `leanprover/lean4:v4.3.0`，依赖由
+`lake-manifest.json` 锁定；无需 Mathlib，证明只依赖 Lean 内核。
+
+三种等价入口（任选其一）：
 
 ```bash
+# 1) 本地 Lake
 lake build
+
+# 2) Make 入口（推荐，命令与论文 RQ 一一对应）
+make build && make verify
+
+# 3) Docker（完全隔离，避免本机环境块 / 代理问题）
+docker build -t pact-artifact .
+docker run --rm pact-artifact                 # 默认跑 RQ1--RQ5
+docker run --rm pact-artifact node verification/run.js --rq RQ2 --json
 ```
 
 在 Windows 上若系统环境变量总量过大（约 32KB 环境块上限），Lean 可能无法解析
-`import PACT.*`。此时使用仅含 `PATH`、`HOME`、`USERPROFILE`、`SystemRoot`、
-`TEMP`、`TMP` 的精简环境运行即可。
+`import PACT.*`。`verification/run.js` 已自动为子进程构造精简环境；手工调用
+`lake build` 时请使用仅含 `PATH`、`HOME`、`USERPROFILE`、`SystemRoot`、
+`TEMP`、`TMP` 的环境。
 
 变异测试：
 
 ```bash
-node scripts/mutation_test.js
+make mutation          # 等价于 node scripts/mutation_test.js
 ```
 
 ## 分 RQ 验证
+
+论文 RQ1--RQ5 与下列五条命令一一对应，均可独立运行：
+
+| RQ | 论文问题 | 命令 | 通过信号 |
+|---|---|---|---|
+| RQ1 | 模型表达力 | `make rq1` | 14 事件 / 6 不变式 / 3 架构 / 11 公理 / 5 必要性 |
+| RQ2 | 非空洞机器检查 | `make rq2` | 428 声明 / 0 禁用词 / build exit 0 / 14 mutants / 3060 轨迹 |
+| RQ3 | 守卫外部有效性 | `make rq3` | 9 fault 定理 / 3 独立来源 |
+| RQ4 | 实现继承 | `make rq4` | 16 精化引理 / 7 模式实例 / 8 抽取 / 9 子集 / 3 交换图 / 4 负控 |
+| RQ5 | 检查成本与增量性 | `make rq5` | cold / hot / slice / audit 四模式中位耗时 |
+
+`make evidence` 一次性输出 `verification/results.json`；`make verify` 只做
+pass/fail 判定，`make evidence` 额外保留机器可读快照。
 
 `verification/` 提供 artifact 的可复现运行配置与人工核查手册：
 
@@ -91,7 +126,18 @@ node verification/run.js --rq RQ5 --repeat 3
 - `verification/MANUAL.md`：每个 RQ 的人工核查步骤与失败排查；
 - `verification/RESULTS.md`、`results.json`：一次全量运行的实测快照。
 
-## 可信声明
+## 可信声明与永久归档
 
 仓库默认构建根不含 `sorry`、`axiom` 或 admitted proof。结论范围是“PACT 核心抽象
 层与已实现切片的机器检查证明”，不声称完成任何商用/开源内核 C/汇编的全程序精化。
+
+期刊 artifact 的永久快照建议按如下流程生成（DOI 在投稿接收后注册，勿在正文写占位
+DOI）：先 `make evidence` 得到 `verification/results.json`，再对整个 `cores/` 目录
+打 tag 并上传到 Zenodo，将返回的 DOI 写入论文的“Data availability”小节和本文件。
+本地仓库 URL 与 Zenodo DOI 并存：前者便于复核最新代码，后者保证评审时版本固定。
+
+```bash
+git tag -a v1.0-artifact -m "PACT artifact for journal submission"
+git push origin v1.0-artifact
+# 在 Zenodo 以该 tag 创建 deposition，获取 10.5281/zenodo.XXXXXXX 后回填本文。
+```
