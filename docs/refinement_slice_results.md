@@ -22,8 +22,14 @@ Environment: Lean 4.3.0 (commit 8e5cf6466061), Linux shell on Windows host,
 | `csyscallEnter_reject_no_successor` | a second syscall entry from kernel context is rejected | 409 |
 | `csend_trace_lifts` | finite send-only traces lift to well-formed abstract traces | 442 |
 | `mixed_trace_lifts` | finite mixed six-action traces lift to abstract traces | 514 |
+| `creceive_step_simulates` | receipt of an in-transit slot simulates the abstract receive rule | 152 |
+| `creceive_reject_no_successor` | a slot not in transit is rejected on both sides | 179 |
 
-File length: `src/PACT/MiniC.lean` = 749 lines (was 230 for the BCT-only slice and
+The two `creceive` lemmas are a seventh path added after the refinement pattern
+was designed; they are extensibility evidence for `PACT.Pattern`, not one of the
+six isolation concerns.
+
+File length: `src/PACT/MiniC.lean` = 805 lines (was 230 for the BCT-only slice and
 479 for the three-path slice).  `CState.active : Bool` was upgraded to
 `CState.domains : DomainId -> DomainState` so that admission can distinguish
 `.absent` from `.dead`; `R_C` now relates domain maps field by field.  All
@@ -35,16 +41,19 @@ lemmas, then to 332 after the integrated-kernel extension, then to
 **349** after discharging the remaining three isolation concerns, adding nine
 fault-shape negatives and the supporting frame theorems, and finally to
 **390** after adding the generality results, the reusable proof pattern, the
-machine-checked guard extraction and the C-subset equivalence.
+machine-checked guard extraction and the C-subset equivalence, and finally to
+**400** after adding the receive extensibility path, pattern-minimality lemmas,
+extraction/refinement commutative squares and guard-tampering negative controls.
 `grep -rn "sorry\|axiom\|admitted" src/` returns no matches.
 
-Lean total: **5312 lines** across `lakefile.lean`, `src/PACT.lean` and
+Lean total: **5535 lines** across `lakefile.lean`, `src/PACT.lean` and
 `src/PACT/*.lean`, in 20 Lean modules. The four modules added in the final
 batch are `Generic.lean` (architecture axiom interface and necessity result),
-`Pattern.lean` (generic refinement pattern, one trace induction, six instances),
+`Pattern.lean` (generic refinement pattern, one trace induction, seven instances
+including the extensibility path, plus minimality witnesses),
 `CExpr.lean` (tagged C expression guard extraction with soundness and
-completeness) and `CSubset.lean` (Clight-like statement equivalence and
-composition theorem).
+completeness, three swap-square theorems and two tampering negative controls)
+and `CSubset.lean` (Clight-like statement equivalence and composition theorem).
 
 ## Integrated kernel extension
 
@@ -94,7 +103,7 @@ File length: 153 lines, 9 theorems.  Full `lake build` passes with these include
 |---|---|---|
 | Full project, cold (`lake clean` then `lake build`) | 11360, 11105, 11155 | ~11.16 s |
 | Full project, hot (`lake build`, up to date) | 487, 473, 462 | ~473 ms |
-| `MiniC.lean` alone (dependencies cached, 749-line slice) | 2179, 2175, 2161 | ~2.18 s |
+| `MiniC.lean` alone (dependencies cached, 805-line slice) | 2886, 2504, 2443 | ~2.50 s |
 | `Explore.lean` alone (bounded audit) | 5057 | ~5.06 s |
 
 The cold build grew with the integrated-kernel extension, the six-path MiniC

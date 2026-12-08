@@ -11,21 +11,23 @@
     "manuscript": "../manuscript.tex"
   },
   "expect": {
-    "declarations": 390,
+    "declarations": 400,
     "eventConstructors": 14,
     "architectureInstances": 3,
     "wellFormedFields": 2,
     "paperInvariants": 6,
-    "miniCLemmas": 14,
+    "miniCLemmas": 16,
     "faultTheorems": 9,
     "boundedTraces": 3060,
     "mutants": 14,
     "mutantsRejected": 14,
     "archAxiomTheorems": 11,
     "necessityTheorems": 5,
-    "patternInstances": 6,
+    "patternInstances": 7,
     "cExtractTheorems": 8,
-    "cSubsetLemmas": 9
+    "cSubsetLemmas": 9,
+    "swapSquareTheorems": 3,
+    "negativeControlTheorems": 4
   },
   "rq": {
     "RQ1": {
@@ -64,13 +66,15 @@
       "title": "Implementation inheritance",
       "question": "Can an abstract contract be inherited by executable code on an isolation-critical path, and is that code anchored in a real kernel?",
       "artefacts": [
-        "src/PACT/MiniC.lean: fourteen refinement lemmas covering six of six isolation concerns",
-        "src/PACT/Pattern.lean: one generic refinement-pattern theorem with six instances",
+        "src/PACT/MiniC.lean: sixteen refinement lemmas covering six of six isolation concerns plus the receive extensibility path",
+        "src/PACT/Pattern.lean: one generic refinement-pattern theorem with seven instances and a minimality witness",
         "src/PACT/CExpr.lean: machine-checked guard extraction from host C expressions",
+        "src/PACT/CExpr.lean: three commutative-square theorems linking extraction to abstract enabling",
+        "src/PACT/CExpr.lean + Pattern.lean: four negative-control theorems detecting tampered guards and side-effecting rejects",
         "src/PACT/CSubset.lean: Clight-like statement equivalence and composition theorem",
         "manuscript.tex: source anchors in the host extension layer"
       ],
-      "checks": ["miniCLemmas", "sourceAnchors", "patternInstances", "cExtractTheorems", "cSubsetLemmas"]
+      "checks": ["miniCLemmas", "sourceAnchors", "patternInstances", "cExtractTheorems", "cSubsetLemmas", "swapSquareTheorems", "negativeControlTheorems"]
     },
     "RQ5": {
       "title": "Checking cost and incrementality",

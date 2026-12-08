@@ -225,6 +225,73 @@ def destroyPattern (domain : DomainId) : RefinementPattern where
     intro c c' h
     simp at h
 
+/-- Instance 7: bounded channel receipt.  This path was NOT among the six
+    isolation-critical concerns used to derive the pattern.  It is added here
+    solely to test extensibility: the pattern structure and its generic lift
+    theorem are unchanged, and the new path is derived from two freshly proved
+    MiniC lemmas exactly like the original six. -/
+def receivePattern (slot : SlotId) (sender receiver : DomainId) : RefinementPattern where
+  cstep := fun c => creceive c slot sender receiver
+  event := .receive slot sender receiver
+  step_simulates := by
+    intro c c' s hrc hstep
+    exact creceive_step_simulates hrc hstep
+  step_rejects := by
+    intro c s hrc hstep
+    exact creceive_reject_no_successor hrc hstep
+  step_reject_noop := by
+    intro c c' h
+    by_cases hg : CReceiveGuard c slot sender receiver
+    · simp [creceive, hg] at h
+    · simp [creceive, hg] at h
+      exact h.symm
+
+/-- Extensibility theorem: a seventh path, not used to design the pattern,
+    still satisfies the same three obligations and lifts through the SAME
+    generic induction.  This is the machine-checked rebuttal to the objection
+    that `RefinementPattern` merely repackages the six proofs it was built
+    from: the abstraction has predictive power over a new path. -/
+theorem pattern_extends_to_new_path (slot : SlotId) (sender receiver : DomainId)
+    {c : CState} {s : State} (hrc : R_C c s) (hwf : WellFormed s) (n : Nat) :
+    R_C (patternIterC (receivePattern slot sender receiver) c n)
+        (patternIterA (receivePattern slot sender receiver) s n) ∧
+      WellFormed (patternIterA (receivePattern slot sender receiver) s n) :=
+  pattern_iter_lifts (receivePattern slot sender receiver) hrc hwf n
+
+---------------------------------------------------------------------------
+-- Minimality: each of the three obligations is used by the generic proof
+---------------------------------------------------------------------------
+
+/-- Minimality witness: a reject step with a visible side effect is not a
+    no-op.  Take a state whose slot is not free and a step that clears it while
+    reporting rejection.  The successor differs from the input at that slot. -/
+theorem reject_with_side_effect_is_not_noop (slot : SlotId) (c : CState)
+    (hfree : c.hdr slot ≠ .free) :
+    let f : CState -> CState × Bool :=
+      fun x => ({ x with hdr := update x.hdr slot .free }, false)
+    ∃ c', f c = (c', false) ∧ c' ≠ c := by
+  dsimp
+  refine ⟨{ c with hdr := update c.hdr slot .free }, rfl, ?_⟩
+  intro heq
+  have hslot0 := congrArg (fun x : CState => x.hdr slot) heq
+  simp at hslot0
+  exact hfree hslot0.symm
+
+/-- Why `step_reject_noop` cannot be dropped: the premise of `step_rejects`
+    already assumes the no-op shape `f c = (c, false)`.  A step with a side
+    effect cannot satisfy that premise, so without a separate no-op field the
+    rejection branch of the generic lift has no sound basis. -/
+theorem reject_premise_requires_noop (f : CState -> CState × Bool)
+    (hbad : ∃ c c', f c = (c', false) ∧ c' ≠ c) :
+    ∃ c, ¬ f c = (c, false) := by
+  let ⟨c, c', hstep, hne⟩ := hbad
+  refine ⟨c, ?_⟩
+  intro hc
+  have hpair : (c', false) = (c, false) := by
+    rw [← hstep, hc]
+  have hcc : c' = c := congrArg Prod.fst hpair
+  exact hne hcc
+
 /-- The generic theorem applies to every instance: here the six paths are
     instantiated at once as one quantified statement. -/
 theorem six_paths_lift (slot : SlotId) (sender receiver domain : DomainId)

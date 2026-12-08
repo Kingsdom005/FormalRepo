@@ -59,7 +59,7 @@
 
 **命令**：`node verification/run.js --rq RQ2`
 
-**期望**：`390/390` 声明、`0 found` 禁用词、`lake build` exit 0、
+**期望**：`400/400` 声明、`0 found` 禁用词、`lake build` exit 0、
 `14/14` mutants rejected 且 `baseline OK`、`3060/3060` traces、0 disagreements。
 
 **人工核查**：
@@ -102,19 +102,22 @@
 
 **命令**：`node verification/run.js --rq RQ4`
 
-**期望**：`14/14` MiniC 精化引理、`3/3` 宿主内核源码锚点、
-`6/6` 证明模式实例、`8/8` C guard 抽取定理、`9/9` C 子集等价引理。
+**期望**：`16/16` MiniC 精化引理、`3/3` 宿主内核源码锚点、
+`7/7` 证明模式实例、`8/8` C guard 抽取定理、`9/9` C 子集等价引理、
+`3/3` 抽取–精化交换图定理、`4/4` 负控定理。
 
 **人工核查**：
 
-1. 打开 `src/PACT/MiniC.lean`，定位 14 条定理：原有 8 条
+1. 打开 `src/PACT/MiniC.lean`，定位 16 条定理：原有 8 条
    `csend_step_simulates`、`csend_reject_no_successor`、`cmap_step_simulates`、
    `cmap_reject_no_successor`、`cdestroy_step_simulates`、`cdestroy_reclaims`、
-   `csend_trace_lifts`、`mixed_trace_lifts`；新增 6 条
+   `csend_trace_lifts`、`mixed_trace_lifts`；六条关注点补齐的 6 条
    `cadmit_step_simulates`、`cadmit_reject_no_successor`、
    `cswitch_step_simulates`、`cswitch_reject_no_successor`、
-   `csyscallEnter_step_simulates`、`csyscallEnter_reject_no_successor`。
-   六条隔离关注点全部有 MiniC 层前向模拟，`mixed_trace_lifts` 已扩为六路归纳。
+   `csyscallEnter_step_simulates`、`csyscallEnter_reject_no_successor`；
+   以及第 7 条可扩展性路径的 2 条 `creceive_step_simulates`、
+   `creceive_reject_no_successor`。六条隔离关注点全部有 MiniC 层前向模拟，
+   `mixed_trace_lifts` 已扩为六路归纳；receive 不属六个关注点，用于模式可扩展性验证。
 2. 对照论文 §VI-C 与 `manuscript.tex` 中的源码锚点：
    `cpukit/libenhance/kernel/rtems_syscall.c`、
    `cpukit/libenhance/space/rtems_mmspace.c`、
@@ -122,14 +125,22 @@
 3. 打开 `src/PACT/Pattern.lean`，定位 `structure RefinementPattern`（三项义务）与
    `pattern_iter_lifts`（一次通用归纳）；确认 `sendPattern`/`mapPattern`/`admitPattern`/
    `switchPattern`/`syscallPattern`/`destroyPattern` 六个实例均由已检查的单步引理导出。
+   再看第 7 个实例 `receivePattern` 与 `pattern_extends_to_new_path`：该路径在模式
+   定好之后才加入，却无需改动结构即可复用同一归纳。最小性定理
+   `reject_with_side_effect_is_not_noop` 与 `reject_premise_requires_noop` 说明三项
+   义务各不可省。
 4. 打开 `src/PACT/CExpr.lean`，定位 `inductive CExpr`、`evalCExpr` 与 8 条
    `*_extract_*` 定理；核对 `send_extract_iff` 的双向证明（soundness + completeness）
-   与 `siteSyscall`/`siteSpace`/`siteExit`/`siteTask` 四个源码站点标签。
+   与 `siteSyscall`/`siteSpace`/`siteExit`/`siteTask` 四个源码站点标签。再核对三条
+   `extracted_*_enables_abstract` 交换图定理（抽取表达式真 ⇒ 抽象规则启用）与两条
+   负控定理 `tampered_send_guard_detected`、`tampered_and_correct_guards_differ`
+   （篡改表达式可观测，正确抽取在同一状态求值为假）。
 5. 打开 `src/PACT/CSubset.lean`，定位 `inductive CStmt`、`cExec` 与六条
    `*_stmt_equiv` 逐步等价定理，以及 `csubset_composition_preserves_contract`
    组合定理；确认组合定理复用 `pattern_iter_lifts` 而非每条路径重新归纳。
-6. 检查边界：6/6 隔离关注点均有 discharged 切片，但 14 类事件中其余 8 类
-   （spawn/stop/allocate/release/unmap/receive/recycle/syscallReturn）仍只有抽象规则
+6. 检查边界：6/6 隔离关注点均有 discharged 切片；receive 另有第 7 条切片，
+   但只作为模式可扩展性证据，不计入六个关注点。14 类事件中其余 7 类
+   （spawn/stop/allocate/release/unmap/recycle/syscallReturn）仍只有抽象规则
    与源码映射；弱内存、DMA、调度器 run queue 与完整 C/汇编实现仍不在范围内。
    C 表达式/语句子集不含指针、动态分配与并发，抽取是对建模子集的理想化，不是
    经过验证的 C 编译器。

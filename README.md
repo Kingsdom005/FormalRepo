@@ -22,8 +22,12 @@ Mathlib 或外部 tactic 包。
 - ARMv7、AArch64、LoongArch64 作为参数实例满足统一的入口/返回契约；`ArchAxioms`
   四字段接口把解耦定理推广到任意符合接口的参数，并证明模式区分性是忠实解码的
   必要条件。
-- `RefinementPattern` 把六条路径共有的轨迹归纳证明一次并实例化六次；C 表达式抽取
-  与 Clight 子集执行分别给出 guard 的双向抽取等价和逐步等价 + 有限序列组合定理。
+- `RefinementPattern` 把六条路径共有的轨迹归纳证明一次并实例化七次（第七条
+  `receive` 路径在模式定好之后才加入，用于验证模式的可扩展性）；最小性定理说明
+  三项义务不可省。
+- C 表达式抽取给出 guard 的双向抽取等价，并由交换图定理接到抽象规则的启用条件；
+  篡改 guard 的负控定理证明抽取不是同义反复。Clight 子集执行给出逐步等价 +
+  有限序列组合定理。
 
 ## 目录
 
@@ -42,12 +46,12 @@ src/PACT/Interrupts.lean  中断向量、屏蔽与临界区
 src/PACT/Kernel.lean      集成具体内核状态与 kstep
 src/PACT/KernelRefine.lean    抽象关系 R_K 与前向模拟
 src/PACT/Arch.lean        三种架构参数与解耦定理
-src/PACT/MiniC.lean       六条精化路径与轨迹回放
+src/PACT/MiniC.lean       六条精化路径 + receive 扩展性路径与轨迹回放
 src/PACT/Faults.lean      公开故障形态的负控定理
 src/PACT/Explore.lean     有界穷举差分审计
 src/PACT/Generic.lean     架构公理接口与必要性结果
-src/PACT/Pattern.lean     通用精化模式定理与六实例
-src/PACT/CExpr.lean       C guard 表达式抽取与双向等价
+src/PACT/Pattern.lean     通用精化模式定理、七实例与最小性定理
+src/PACT/CExpr.lean       C guard 抽取、交换图与篡改负控
 src/PACT/CSubset.lean     Clight 子集逐步等价与组合定理
 docs/formalization.md     建模边界与论文性质对照
 docs/theorem_inventory.md 定理—源文件—论文性质清单

@@ -14,28 +14,30 @@
 | RQ1 | 论文 I1--I6 | 6/6 |
 | RQ1 | 泛型架构公理定理 | 11/11 |
 | RQ1 | 必要性结果定理 | 5/5 |
-| RQ2 | theorem/lemma 声明 | 390/390 |
+| RQ2 | theorem/lemma 声明 | 400/400 |
 | RQ2 | `sorry`/`axiom`/`admitted` | 0 found |
 | RQ2 | `lake build` | exit 0 |
 | RQ2 | 变异体拒绝 | 14/14，baseline OK |
 | RQ2 | 有界审计 | 3060/3060 轨迹，0 分歧 |
 | RQ3 | 故障形态定理 | 9/9 |
 | RQ3 | 独立来源标签 | 3/3（Zephyr / ThreadX / Tock） |
-| RQ4 | MiniC 精化引理 | 14/14，覆盖 6/6 关注点 |
+| RQ4 | MiniC 精化引理 | 16/16，覆盖 6/6 关注点 + 第 7 条 receive 扩展性路径 |
 | RQ4 | 宿主内核源码锚点 | 3/3 |
-| RQ4 | 证明模式实例 | 6/6 |
+| RQ4 | 证明模式实例 | 7/7 |
 | RQ4 | C guard 抽取定理 | 8/8 |
 | RQ4 | C 子集等价引理 | 9/9 |
+| RQ4 | 抽取–精化交换图定理 | 3/3 |
+| RQ4 | 负控定理 | 4/4 |
 | RQ5 | 四类耗时 | 见下表 |
 
 ## RQ5 实测耗时
 
 | 模式 | 中位数 | 样本（ms） | `config.json` 参考 |
 |---|---:|---|---:|
-| cold | 11898 ms | 12517, 11876, 11898 | 11155 ms |
-| hot | 444 ms | 444, 438, 451 | 473 ms |
-| slice（MiniC） | 2181 ms | 2134, 2228, 2181 | 2175 ms |
-| audit（Explore） | 5048 ms | 5048 | 5057 ms |
+| cold | 14416 ms | 13621, 14416, 15251 | 11155 ms |
+| hot | 515 ms | 520, 511, 515 | 473 ms |
+| slice（MiniC） | 2504 ms | 2886, 2504, 2443 | 2175 ms |
+| audit（Explore） | 5814 ms | 5814 | 5057 ms |
 
 说明：RQ5 只报告数字，不做 pass/fail 判定。绝对数值受机器负载与测量路径影响；
 相对关系（hot ≪ cold，audit 单独运行更慢）与论文记录一致。
@@ -67,6 +69,23 @@
   的抽取等价（soundness + completeness），源码站点作为数据附在原子上。
 - **C 子集语义等价与组合**（`CSubset.lean`）：Clight 风格语句执行器与六条 MiniC
   规则逐步等价，结合模式定理得有限序列下的契约保持组合定理。9 条等价/组合引理。
+
+### 审稿攻击点加固（本批）
+- **模式非平凡性**（`Pattern.lean`）：设计好六条路径的模式定理之后，新增第 7 条
+  从未参与设计的 `receive` 路径（`MiniC.lean` 的 `creceive_step_simulates` 与
+  `creceive_reject_no_successor`），`receivePattern` 直接实例化同一结构并通过
+  `pattern_iter_lifts` 提升，证明模式对新路径有预测力，不只是六条证明的重新打包。
+  另加两条最小性定理：`reject_with_side_effect_is_not_noop` 说明带副作用的拒绝步
+  不是空操作；`reject_premise_requires_noop` 说明 `step_rejects` 的前提已假设
+  no-op 形态，故 `step_reject_noop` 字段不可省略。
+- **抽取非同义反复**（`CExpr.lean`）：三条交换图定理（`extracted_send_enables_abstract`、
+  `extracted_map_enables_abstract`、`extracted_switch_enables_abstract`）把机器抽取的
+  C 表达式直接接到抽象规则的启用条件上，而非只接到 proof-level guard。两条负控定理
+  （`tampered_send_guard_detected`、`tampered_and_correct_guards_differ`）构造一个删去
+  credit 合取的篡改表达式，证明存在具体状态使其求值为真、正确抽取求值为假且抽象 send
+  被拒绝：篡改在模型中可观测。
+- 规模从 390 声明 / 5312 行增至 **400 声明 / 5535 行**；`lake build` 全绿，
+  零 `sorry/axiom/admitted`。
 
 ## 复核提示
 

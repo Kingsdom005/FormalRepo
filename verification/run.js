@@ -108,7 +108,7 @@ function staticChecks() {
   const paperInvariants = countMatches(formalization, /^\|\s*I[1-6]\s/gm);
   const forbidden = countMatches(all, /\b(?:sorry|axiom|admitted)\b/g);
   const miniCLemmas = countMatches(miniC,
-    /^theorem\s+(?:csend|cmap|cdestroy|mixed|cadmit|cswitch|csyscallEnter)\w*/gm);
+    /^theorem\s+(?:csend|cmap|cdestroy|mixed|cadmit|cswitch|csyscallEnter|creceive)\w*/gm);
   const faultTheorems = countMatches(faults, /^theorem\s+\w+/gm);
   const faultProvenance = CONFIG.faultProvenance.filter((p) => faults.includes(p)).length;
   const sourceAnchors = CONFIG.sourceAnchors.filter((p) => manuscript.includes(p)).length;
@@ -122,6 +122,11 @@ function staticChecks() {
     /^theorem\s+\w+_extract_\w+\b/gm);
   const cSubsetLemmas = countMatches(csubset,
     /^theorem\s+\w+/gm);
+  const swapSquareTheorems = countMatches(cexpr,
+    /^theorem\s+extracted_\w+_enables_abstract\b/gm);
+  const negativeControlTheorems = countMatches(cexpr,
+    /^theorem\s+(?:tampered_\w+|reject_with_side_effect_is_not_noop|reject_premise_requires_noop)\b/gm)
+    + countMatches(pattern, /^theorem\s+(?:reject_with_side_effect_is_not_noop|reject_premise_requires_noop)\b/gm);
 
   return {
     declarations,
@@ -139,6 +144,8 @@ function staticChecks() {
     patternInstances,
     cExtractTheorems,
     cSubsetLemmas,
+    swapSquareTheorems,
+    negativeControlTheorems,
   };
 }
 
@@ -224,7 +231,9 @@ function verifyRQ4(stats) {
     pass: stats.miniCLemmas === e.miniCLemmas && stats.sourceAnchors === CONFIG.sourceAnchors.length
       && stats.patternInstances === e.patternInstances
       && stats.cExtractTheorems === e.cExtractTheorems
-      && stats.cSubsetLemmas === e.cSubsetLemmas,
+      && stats.cSubsetLemmas === e.cSubsetLemmas
+      && stats.swapSquareTheorems === e.swapSquareTheorems
+      && stats.negativeControlTheorems === e.negativeControlTheorems,
     checks: [
       check('MiniC refinement lemmas', stats.miniCLemmas === e.miniCLemmas,
         `${stats.miniCLemmas}/${e.miniCLemmas}`),
@@ -236,6 +245,10 @@ function verifyRQ4(stats) {
         `${stats.cExtractTheorems}/${e.cExtractTheorems}`),
       check('C subset equivalence lemmas', stats.cSubsetLemmas === e.cSubsetLemmas,
         `${stats.cSubsetLemmas}/${e.cSubsetLemmas}`),
+      check('extraction-refinement swap squares', stats.swapSquareTheorems === e.swapSquareTheorems,
+        `${stats.swapSquareTheorems}/${e.swapSquareTheorems}`),
+      check('negative-control theorems', stats.negativeControlTheorems === e.negativeControlTheorems,
+        `${stats.negativeControlTheorems}/${e.negativeControlTheorems}`),
     ],
   };
 }

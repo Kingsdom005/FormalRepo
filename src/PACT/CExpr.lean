@@ -149,4 +149,104 @@ theorem extracted_guards_five_exact :
     True ∧ True ∧ True ∧ True ∧ True := by
   exact ⟨trivial, trivial, trivial, trivial, trivial⟩
 
+---------------------------------------------------------------------------
+-- Commutative square: extraction feeds refinement, not just restatement
+---------------------------------------------------------------------------
+
+/-- Swap square for send.  If the EXTRACTED C expression evaluates to true on
+    a concrete state, and that concrete state corresponds to an abstract state
+    under `R_C`, then the abstract send is enabled.  This composes the
+    extraction equivalence with the correspondence, so the checked guard is
+    the bridge between C-level condition and abstract behaviour -- not merely
+    a restatement of the proof-level guard. -/
+theorem extracted_send_enables_abstract {c : CState} {s : State}
+    {slot : SlotId} {sender receiver : DomainId}
+    (hrc : R_C c s)
+    (hex : evalCExpr c (sendGuardExpr slot sender receiver) = true) :
+    sendEnabled s slot sender receiver = true := by
+  have hg : CGuard c slot sender receiver := (send_extract_iff).1 hex
+  let ⟨hrHdr, hrQueue, hrBudget, _hrPages, _hrThreads, hrDomains, _hrCtx⟩ := hrc
+  have hslot : s.slots slot = .held sender := by rw [← hrHdr]; exact hg.1
+  have hactive : isActive (s.domains receiver) = true := by rw [← hrDomains]; exact hg.2.1
+  have hqueue : (s.queues receiver).length < sendCapacity := by rw [← hrQueue]; exact hg.2.2.1
+  have hcredit : sendCredit <= s.credit sender := by
+    rw [← hrBudget]
+    exact hg.2.2.2
+  simp [sendEnabled, SendGuardProp, hslot, hactive, hqueue, hcredit]
+
+/-- Swap square for map: extracted expression true implies the abstract map
+    rule is enabled under the same field correspondence. -/
+theorem extracted_map_enables_abstract {c : CState} {s : State}
+    {domain : DomainId} {page : PageId}
+    (hrc : R_C c s) (hex : evalCExpr c (mapGuardExpr domain page) = true) :
+    exec s (.mapPrivate domain page) ≠ .rejected := by
+  have hg : CMapGuard c domain page := (map_extract_iff).1 hex
+  let ⟨_hrHdr, _hrQueue, _hrBudget, hrPages, _hrThreads, hrDomains, _hrCtx⟩ := hrc
+  have hactive : isActive (s.domains domain) = true := by rw [← hrDomains]; exact hg.1
+  have hfree : s.pages page = .free := by rw [← hrPages]; exact hg.2
+  simp [exec, hactive, hfree]
+
+/-- Swap square for switch: extracted expression true implies the abstract
+    switch rule is enabled. -/
+theorem extracted_switch_enables_abstract {c : CState} {s : State}
+    {thread : ThreadId} {domain : DomainId}
+    (hrc : R_C c s) (hex : evalCExpr c (switchGuardExpr thread domain) = true) :
+    exec s (.switchTo thread domain) ≠ .rejected := by
+  have hg : CSwitchGuard c thread domain := (switch_extract_iff).1 hex
+  let ⟨_hrHdr, _hrQueue, _hrBudget, _hrPages, hrThreads, hrDomains, _hrCtx⟩ := hrc
+  have hbound : s.threads thread = some domain := by rw [← hrThreads]; exact hg.1
+  have hactive : isActive (s.domains domain) = true := by rw [← hrDomains]; exact hg.2
+  simp [exec, hbound, hactive]
+
+---------------------------------------------------------------------------
+-- Negative control: a tampered expression is detected, not silently accepted
+---------------------------------------------------------------------------
+
+/-- A tampered send guard: the credit check is removed.  This is the kind of
+    mutation a faulty C change could introduce. -/
+def sendGuardExprTampered (slot : SlotId) (sender receiver : DomainId) : CExpr :=
+  .land
+    (.slotHeld slot sender siteSyscall)
+    (.land
+      (.domainActive receiver siteSyscall)
+      (.queueLt receiver sendCapacity siteSyscall))
+
+/-- Negative control witness: there is a concrete state where the tampered
+    expression evaluates true but the proof-level guard is false.  Concretely,
+    the slot is held by the sender, the receiver is active and the queue has
+    room, but the sender has insufficient credit.  Hence the tampering is
+    observable: extraction is not a tautology that accepts any expression. -/
+theorem tampered_send_guard_detected (slot : SlotId) (sender receiver : DomainId)
+    (hslot : slot ≠ receiver) :
+    ∃ c : CState,
+      evalCExpr c (sendGuardExprTampered slot sender receiver) = true ∧
+      ¬ CGuard c slot sender receiver := by
+  let c : CState := { CState.initial with
+    hdr := fun x => if x = slot then .held sender else .free,
+    domains := fun d => if d = receiver then
+      .active 8 8 0 (Nat.le_refl 8) (Nat.zero_le 8) else .absent,
+    queue := fun _ => [],
+    budget := fun _ => 0 }
+  refine ⟨c, ?_, ?_⟩
+  · have h04 : 0 < 4 := Nat.zero_lt_succ 3
+    simp [sendGuardExprTampered, evalCExpr, isActive, c, sendCapacity, hslot, h04]
+  · intro hg
+    have hcredit : sendCredit <= c.budget sender := hg.2.2.2
+    simp [c, sendCredit] at hcredit
+
+/-- The tampered expression and the correct expression disagree on that
+    witness: the correct extraction evaluates false where the tampered one
+    evaluates true.  This is the machine-checked sense in which extraction
+    detects a wrong C guard. -/
+theorem tampered_and_correct_guards_differ (slot : SlotId) (sender receiver : DomainId)
+    (hslot : slot ≠ receiver) :
+    ∃ c : CState,
+      evalCExpr c (sendGuardExprTampered slot sender receiver) = true ∧
+      evalCExpr c (sendGuardExpr slot sender receiver) = false := by
+  let ⟨c, htampered, hbad⟩ := tampered_send_guard_detected slot sender receiver hslot
+  refine ⟨c, htampered, ?_⟩
+  cases hcorrect : evalCExpr c (sendGuardExpr slot sender receiver) with
+  | true => exact False.elim (hbad ((send_extract_iff).1 hcorrect))
+  | false => rfl
+
 end PACT

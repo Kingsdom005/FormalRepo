@@ -135,6 +135,62 @@ theorem csend_reject_no_successor {c : CState} {s : State}
     simp [exec, hguard]
 
 /-! --------------------------------------------------------------------------
+   Bounded channel receipt: the companion of send, used to show that the
+   refinement pattern accommodates a newly added path without any change to
+   the pattern itself (extensibility evidence).
+   -------------------------------------------------------------------------- -/
+
+def CReceiveGuard (c : CState) (slot : SlotId) (sender receiver : DomainId) : Prop :=
+  c.hdr slot = .inTransit sender receiver
+
+instance creceiveGuardDecidable (c : CState) (slot : SlotId)
+    (sender receiver : DomainId) :
+    Decidable (CReceiveGuard c slot sender receiver) := by
+  unfold CReceiveGuard
+  infer_instance
+
+def creceive (c : CState) (slot : SlotId) (sender receiver : DomainId) : CState × Bool :=
+  if CReceiveGuard c slot sender receiver then
+    ({ c with hdr := update c.hdr slot (.held receiver) }, true)
+  else
+    (c, false)
+
+theorem creceive_step_simulates {c c' : CState} {s : State}
+    {slot : SlotId} {sender receiver : DomainId}
+    (hrc : R_C c s)
+    (hstep : creceive c slot sender receiver = (c', true)) :
+    ∃ s', exec s (.receive slot sender receiver) = .accepted s' ∧ R_C c' s' := by
+  by_cases hg : CReceiveGuard c slot sender receiver
+  · simp [creceive, hg] at hstep
+    subst c'
+    let ⟨hrHdr, hrQueue, hrBudget, hrPages, hrThreads, hrDomains, hrCtx⟩ := hrc
+    have hslot : s.slots slot = .inTransit sender receiver := by
+      rw [← hrHdr]
+      exact hg
+    let s' : State := { s with slots := update s.slots slot (.held receiver) }
+    refine ⟨s', ?_, ?_⟩
+    · simp [exec, hslot, s']
+    · simp [R_C, s', hrHdr, hrQueue, hrBudget, hrPages, hrThreads, hrDomains, hrCtx]
+  · simp [creceive, hg] at hstep
+
+theorem creceive_reject_no_successor {c : CState} {s : State}
+    {slot : SlotId} {sender receiver : DomainId}
+    (hrc : R_C c s)
+    (hstep : creceive c slot sender receiver = (c, false)) :
+    exec s (.receive slot sender receiver) = .rejected := by
+  by_cases hg : CReceiveGuard c slot sender receiver
+  · simp [creceive, hg] at hstep
+  · simp [creceive, hg] at hstep
+    let ⟨hrHdr, _hrQueue, _hrBudget, _hrPages, _hrThreads, _hrDomains, _hrCtx⟩ := hrc
+    have hnot : s.slots slot ≠ .inTransit sender receiver := by
+      intro hsr
+      apply hg
+      unfold CReceiveGuard
+      rw [hrHdr]
+      exact hsr
+    simp [exec, hnot]
+
+/-! --------------------------------------------------------------------------
    Admission/load path: private mapping of a free page
    -------------------------------------------------------------------------- -/
 

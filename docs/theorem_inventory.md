@@ -31,14 +31,18 @@
 | Arch | `userAccess_arch_independent`、`sendGuard_arch_independent`、`control_path_arch_independent`、`context_switch_distinct_three_arch` | 架构解耦、三 ISA 上下文可区分 | checked |
 | MiniC | `csend_step_simulates`、`cmap_step_simulates`、`cdestroy_step_simulates`、`cadmit_step_simulates`、`cswitch_step_simulates`、`csyscallEnter_step_simulates` 及五条拒绝对应定理 | 六条精化路径 | checked |
 | MiniC | `cdestroy_reclaims`、`csend_trace_lifts`、`mixed_trace_lifts` | 回收完备性与六路轨迹提升 | checked |
+| MiniC | `creceive_step_simulates`、`creceive_reject_no_successor` | 第 7 条 receive 扩展性路径（不计入六个关注点） | checked |
 | Faults | `inverted_accepts_kernel_page`、`forged_owner_rejected`、`forged_admission_rejected`、`dangling_thread_switch_rejected`、`incomplete_reclaim_breaks_threadsActive`、`pact_destroy_clears_binding` | 六类公开故障形态负控 | checked |
 | Explore | `stepAgreement` 有界穷举 | 3060 条轨迹差分审计（两组字母表） | checked |
 | Generic | `archAxioms_of_params`、`archAxioms_decode_faithful`、`archAxioms_decoding_independent` | 架构公理接口与参数无关解码 | checked |
 | Generic | `raw_user_decoding_iff_modes_distinct`、`no_collapse_with_faithful_decoding` | 模式区分性是忠实解码的必要条件 | checked |
 | Pattern | `pattern_iter_lifts`、`pattern_step_simulates`、`pattern_step_rejects` | 通用精化模式与一次轨迹归纳 | checked |
-| Pattern | `sendPattern`、`mapPattern`、`admitPattern`、`switchPattern`、`syscallPattern`、`destroyPattern` | 六条路径为模式实例 | checked |
+| Pattern | `sendPattern`、`mapPattern`、`admitPattern`、`switchPattern`、`syscallPattern`、`destroyPattern`、`receivePattern` | 六条路径 + 第 7 条扩展性路径为模式实例 | checked |
+| Pattern | `pattern_extends_to_new_path`、`reject_with_side_effect_is_not_noop`、`reject_premise_requires_noop` | 模式可扩展性（新路径无需改结构）与三项义务最小性 | checked |
 | CExpr | `send_extract_sound`、`send_extract_complete`、`send_extract_iff` 及其余四条 `*_extract_iff` | C guard 抽取的双向等价 | checked |
 | CExpr | `extracted_sites_count`、`destroy_extract_irrelevant` | 源码站点数据与无守卫回收 | checked |
+| CExpr | `extracted_send_enables_abstract`、`extracted_map_enables_abstract`、`extracted_switch_enables_abstract` | 抽取–精化交换图：抽取真 ⇒ 抽象规则启用 | checked |
+| CExpr | `tampered_send_guard_detected`、`tampered_and_correct_guards_differ` | 篡改 guard 的负控（抽取非同义反复） | checked |
 | CSubset | `send_stmt_equiv`、`map_stmt_equiv`、`admit_stmt_equiv`、`switch_stmt_equiv`、`syscall_stmt_equiv`、`destroy_stmt_equiv` | C 语句与 MiniC 规则逐步等价 | checked |
 | CSubset | `csubset_composition_preserves_contract`、`six_c_slices_compose` | 有限序列组合保持契约 | checked |
 
