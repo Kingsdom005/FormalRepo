@@ -91,6 +91,10 @@ function staticChecks() {
   const pattern = read(path.join(CONFIG.paths.source, 'Pattern.lean'));
   const cexpr = read(path.join(CONFIG.paths.source, 'CExpr.lean'));
   const csubset = read(path.join(CONFIG.paths.source, 'CSubset.lean'));
+  const inheritance = read(path.join(CONFIG.paths.source, 'Inheritance.lean'));
+  const nonInterference = read(path.join(CONFIG.paths.source, 'NonInterference.lean'));
+  const failureWitness = read(path.join(CONFIG.paths.source, 'FailureWitness.lean'));
+  const portCost = read(path.join(CONFIG.paths.source, 'PortCost.lean'));
 
   const declarations = countMatches(all, /^(?:theorem|lemma)\s+/gm);
   const eventConstructors = countMatches(
@@ -146,6 +150,15 @@ function staticChecks() {
     cSubsetLemmas,
     swapSquareTheorems,
     negativeControlTheorems,
+    // B-group: main theorem, trace-level NI, failure witnesses, port package
+    mainInheritanceTheorems: countMatches(inheritance,
+      /^theorem\s+(?:checked_extraction_implies_inheritance|extracted_send_guard_feeds_inheritance|scenario_AB_inheritance)\b/gm),
+    traceNITheorems: countMatches(nonInterference,
+      /^theorem\s+(?:obsEq_single_step|trace_preserves_obs|observe_budget_trace_preserved|observe_running_trace_preserved)\b/gm),
+    failureWitnessTheorems: countMatches(failureWitness,
+      /^theorem\s+(?:simulation_premise_contains_budget|lift_premise_fields|budget_field_not_derivable_from_others|low_credit_rejects_send|low_credit_rejects_abstract|dropped_credit_field_is_observable|single_step_failure_witness)\b/gm),
+    portCostTheorems: countMatches(portCost,
+      /^theorem\s+(?:port_decode_faithful|port_decoding_independent|port_protection_stable|port_inherits_trace|port_trace_replay|three_ports_replay|no_port_for_collapsed_arch)\b/gm),
   };
 }
 
@@ -233,7 +246,11 @@ function verifyRQ4(stats) {
       && stats.cExtractTheorems === e.cExtractTheorems
       && stats.cSubsetLemmas === e.cSubsetLemmas
       && stats.swapSquareTheorems === e.swapSquareTheorems
-      && stats.negativeControlTheorems === e.negativeControlTheorems,
+      && stats.negativeControlTheorems === e.negativeControlTheorems
+      && stats.mainInheritanceTheorems === e.mainInheritanceTheorems
+      && stats.traceNITheorems === e.traceNITheorems
+      && stats.failureWitnessTheorems === e.failureWitnessTheorems
+      && stats.portCostTheorems === e.portCostTheorems,
     checks: [
       check('MiniC refinement lemmas', stats.miniCLemmas === e.miniCLemmas,
         `${stats.miniCLemmas}/${e.miniCLemmas}`),
@@ -249,6 +266,14 @@ function verifyRQ4(stats) {
         `${stats.swapSquareTheorems}/${e.swapSquareTheorems}`),
       check('negative-control theorems', stats.negativeControlTheorems === e.negativeControlTheorems,
         `${stats.negativeControlTheorems}/${e.negativeControlTheorems}`),
+      check('main inheritance theorems', stats.mainInheritanceTheorems === e.mainInheritanceTheorems,
+        `${stats.mainInheritanceTheorems}/${e.mainInheritanceTheorems}`),
+      check('trace-level non-interference', stats.traceNITheorems === e.traceNITheorems,
+        `${stats.traceNITheorems}/${e.traceNITheorems}`),
+      check('failure witnesses', stats.failureWitnessTheorems === e.failureWitnessTheorems,
+        `${stats.failureWitnessTheorems}/${e.failureWitnessTheorems}`),
+      check('port-cost suite', stats.portCostTheorems === e.portCostTheorems,
+        `${stats.portCostTheorems}/${e.portCostTheorems}`),
     ],
   };
 }

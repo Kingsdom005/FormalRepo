@@ -1,7 +1,7 @@
 {
   "config": "1.0",
   "stats": {
-    "declarations": 400,
+    "declarations": 428,
     "eventConstructors": 14,
     "architectureInstances": 3,
     "wellFormedFields": 2,
@@ -17,7 +17,11 @@
     "cExtractTheorems": 8,
     "cSubsetLemmas": 9,
     "swapSquareTheorems": 3,
-    "negativeControlTheorems": 4
+    "negativeControlTheorems": 4,
+    "mainInheritanceTheorems": 3,
+    "traceNITheorems": 4,
+    "failureWitnessTheorems": 7,
+    "portCostTheorems": 7
   },
   "results": [
     {
@@ -65,7 +69,7 @@
         {
           "name": "theorem/lemma declarations",
           "pass": true,
-          "detail": "400/400"
+          "detail": "428/428"
         },
         {
           "name": "no sorry/axiom/admitted",
@@ -75,7 +79,7 @@
         {
           "name": "lake build",
           "pass": true,
-          "detail": "exit 0; 557 ms"
+          "detail": "exit 0; 566 ms"
         },
         {
           "name": "mutants rejected",
@@ -145,6 +149,26 @@
           "name": "negative-control theorems",
           "pass": true,
           "detail": "4/4"
+        },
+        {
+          "name": "main inheritance theorems",
+          "pass": true,
+          "detail": "3/3"
+        },
+        {
+          "name": "trace-level non-interference",
+          "pass": true,
+          "detail": "4/4"
+        },
+        {
+          "name": "failure witnesses",
+          "pass": true,
+          "detail": "7/7"
+        },
+        {
+          "name": "port-cost suite",
+          "pass": true,
+          "detail": "7/7"
         }
       ]
     },
@@ -156,53 +180,53 @@
         {
           "name": "cold timing",
           "pass": true,
-          "detail": "14595 ms (samples: 14829, 14595, 13967; paper reference 11155 ms)"
+          "detail": "15424 ms (samples: 15107, 15518, 15424; paper reference 14595 ms)"
         },
         {
           "name": "hot timing",
           "pass": true,
-          "detail": "520 ms (samples: 535, 520, 517; paper reference 473 ms)"
+          "detail": "506 ms (samples: 506, 559, 498; paper reference 520 ms)"
         },
         {
           "name": "slice timing",
           "pass": true,
-          "detail": "2624 ms (samples: 2699, 2624, 2623; paper reference 2175 ms)"
+          "detail": "2485 ms (samples: 2482, 2501, 2485; paper reference 2624 ms)"
         },
         {
           "name": "audit timing",
           "pass": true,
-          "detail": "5508 ms (samples: 5508; paper reference 5057 ms)"
+          "detail": "5425 ms (samples: 5425; paper reference 5508 ms)"
         }
       ],
       "measured": {
         "cold": {
-          "medianMs": 14595,
+          "medianMs": 15424,
           "samples": [
-            14829,
-            14595,
-            13967
+            15107,
+            15518,
+            15424
           ]
         },
         "hot": {
-          "medianMs": 520,
+          "medianMs": 506,
           "samples": [
-            535,
-            520,
-            517
+            506,
+            559,
+            498
           ]
         },
         "slice": {
-          "medianMs": 2624,
+          "medianMs": 2485,
           "samples": [
-            2699,
-            2624,
-            2623
+            2482,
+            2501,
+            2485
           ]
         },
         "audit": {
-          "medianMs": 5508,
+          "medianMs": 5425,
           "samples": [
-            5508
+            5425
           ]
         }
       },

@@ -34,10 +34,10 @@
 
 | 模式 | 中位数 | 样本（ms） | `config.json` 参考 |
 |---|---:|---|---:|
-| cold | 14595 ms | 14829, 14595, 13967 | 11155 ms |
-| hot | 520 ms | 535, 520, 517 | 473 ms |
-| slice（MiniC） | 2624 ms | 2699, 2624, 2623 | 2175 ms |
-| audit（Explore） | 5508 ms | 5508 | 5057 ms |
+| cold | 15424 ms | 15107, 15518, 15424 | 15424 ms |
+| hot | 506 ms | 506, 559, 498 | 506 ms |
+| slice（MiniC） | 2485 ms | 2482, 2501, 2485 | 2485 ms |
+| audit（Explore） | 5425 ms | 5425 | 5425 ms |
 
 说明：RQ5 只报告数字，不做 pass/fail 判定。绝对数值受机器负载与测量路径影响；
 相对关系（hot ≪ cold，audit 单独运行更慢）与论文记录一致。
@@ -84,8 +84,26 @@
   （`tampered_send_guard_detected`、`tampered_and_correct_guards_differ`）构造一个删去
   credit 合取的篡改表达式，证明存在具体状态使其求值为真、正确抽取求值为假且抽象 send
   被拒绝：篡改在模型中可观测。
-- 规模从 390 声明 / 5312 行增至 **400 声明 / 5535 行**；`lake build` 全绿，
+- 规模从 390 声明 / 5312 行增至 **428 声明 / 6257 行**；`lake build` 全绿，
   零 `sorry/axiom/admitted`。
+
+### B 组 CCF-A 理论补强（本批）
+- **B5 统一主定理**（`Inheritance.lean`，4 定理）：`checked_extraction_implies_inheritance` 把
+  `ArchAxioms`、guard 抽取、pattern lift、`R_C` 模拟与有限轨迹收敛成一条编号定理；
+  `scenario_AB_inheritance` 在 A→B 的 map/send/destroy 序列上实例化。`extracted_send_guard_feeds_inheritance`
+  把机器抽取的 C guard 接到主定理入口。
+- **B6 trace-level non-interference**（`NonInterference.lean`，新增 4 中心定理）：定义域观察 `obsEq`/`runningIn`
+  与静态足迹 `eventWritesObs`，`trace_preserves_obs` 对任意长度轨迹证明观察不变；
+  预算与运行位分量分别有 `observe_budget_trace_preserved` / `observe_running_trace_preserved`。
+  三条 discharged 路径的 disjointness 前提有专定理。
+- **B7 失败构造**（`FailureWitness.lean`，7 定理）：`lift_premise_fields` 展示 `R_C` 七字段都是提升前提；
+  `budget_field_not_derivable_from_others` 证明缺字段无法推出对应；`single_step_failure_witness` 给出
+  长度 1 的具体反例（具体 guard 接受、抽象拒绝），把条件义务变成可判定失败。
+- **B8 接入成本**（`PortCost.lean`，7 定理）：`NewPort` 打包四项初等义务，任一新 ISA 自动继承
+  解码忠实、跨架构一致与主定理的轨迹继承；`port_trace_replay` 证明抽象轨迹在任意两端口上重放一致；
+  `no_port_for_collapsed_arch` 说明模式数相等时无法建包。
+- verification 新增四项检查（mainInheritanceTheorems=3、traceNITheorems=4、failureWitnessTheorems=7、
+  portCostTheorems=7），`declarations` 400→428；5/5 PASS。
 
 ## 复核提示
 

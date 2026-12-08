@@ -18,6 +18,9 @@ import PACT.Generic
 import PACT.Pattern
 import PACT.CExpr
 import PACT.CSubset
+import PACT.Inheritance
+import PACT.FailureWitness
+import PACT.PortCost
 
 /-!
 Machine-checked semantic core of the PACT model.

@@ -11,7 +11,7 @@
     "manuscript": "../manuscript.tex"
   },
   "expect": {
-    "declarations": 400,
+    "declarations": 428,
     "eventConstructors": 14,
     "architectureInstances": 3,
     "wellFormedFields": 2,
@@ -27,7 +27,11 @@
     "cExtractTheorems": 8,
     "cSubsetLemmas": 9,
     "swapSquareTheorems": 3,
-    "negativeControlTheorems": 4
+    "negativeControlTheorems": 4,
+    "mainInheritanceTheorems": 3,
+    "traceNITheorems": 4,
+    "failureWitnessTheorems": 7,
+    "portCostTheorems": 7
   },
   "rq": {
     "RQ1": {
@@ -40,7 +44,14 @@
         "src/PACT/Generic.lean:ArchAxioms interface and architecture-independent decoding",
         "src/PACT/Generic.lean:necessity result for mode-distinctness"
       ],
-      "checks": ["eventConstructors", "wellFormedFields", "architectureInstances", "paperInvariants", "archAxiomTheorems", "necessityTheorems"]
+      "checks": [
+        "eventConstructors",
+        "wellFormedFields",
+        "architectureInstances",
+        "paperInvariants",
+        "archAxiomTheorems",
+        "necessityTheorems"
+      ]
     },
     "RQ2": {
       "title": "Non-vacuous machine checking",
@@ -51,7 +62,13 @@
         "scripts/mutation_test.js: fourteen mutants",
         "src/PACT/Explore.lean: 3060 bounded traces (2801 transfer/map/destroy plus 259 control-path)"
       ],
-      "checks": ["declarations", "forbiddenTokens", "lakeBuild", "mutants", "boundedAudit"]
+      "checks": [
+        "declarations",
+        "forbiddenTokens",
+        "lakeBuild",
+        "mutants",
+        "boundedAudit"
+      ]
     },
     "RQ3": {
       "title": "External validity of the guards",
@@ -60,7 +77,10 @@
         "src/PACT/Faults.lean: nine negative-control theorems",
         "six publicly documented fault shapes (CVE-2026-87041, CVE-2026-9771, CVE-2026-94192, CVE-2026-95108 and the two earlier shapes)"
       ],
-      "checks": ["faultTheorems", "faultProvenance"]
+      "checks": [
+        "faultTheorems",
+        "faultProvenance"
+      ]
     },
     "RQ4": {
       "title": "Implementation inheritance",
@@ -72,9 +92,21 @@
         "src/PACT/CExpr.lean: three commutative-square theorems linking extraction to abstract enabling",
         "src/PACT/CExpr.lean + Pattern.lean: four negative-control theorems detecting tampered guards and side-effecting rejects",
         "src/PACT/CSubset.lean: Clight-like statement equivalence and composition theorem",
+        "src/PACT/Inheritance.lean: main inheritance theorem and A-to-B scenario corollary",
+        "src/PACT/NonInterference.lean: trace-level non-interference central theorem",
+        "src/PACT/FailureWitness.lean: decidable single-step failure and field necessity",
+        "src/PACT/PortCost.lean: four-obligation new-port package and trace replay",
         "manuscript.tex: source anchors in the host extension layer"
       ],
-      "checks": ["miniCLemmas", "sourceAnchors", "patternInstances", "cExtractTheorems", "cSubsetLemmas", "swapSquareTheorems", "negativeControlTheorems"]
+      "checks": [
+        "miniCLemmas",
+        "sourceAnchors",
+        "patternInstances",
+        "cExtractTheorems",
+        "cSubsetLemmas",
+        "swapSquareTheorems",
+        "negativeControlTheorems"
+      ]
     },
     "RQ5": {
       "title": "Checking cost and incrementality",
@@ -85,19 +117,25 @@
         "MiniC slice-only check",
         "bounded audit alone"
       ],
-      "checks": ["timing"]
+      "checks": [
+        "timing"
+      ]
     }
   },
   "expectedTimingsMs": {
-    "cold": 14595,
-    "hot": 520,
-    "slice": 2624,
-    "audit": 5508
+    "cold": 15424,
+    "hot": 506,
+    "slice": 2485,
+    "audit": 5425
   },
   "sourceAnchors": [
     "cpukit/libenhance/kernel/rtems_syscall.c",
     "cpukit/libenhance/space/rtems_mmspace.c",
     "cpukit/libenhance/classic/rtemsenhanceexit.c"
   ],
-  "faultProvenance": ["Zephyr", "ThreadX", "Tock"]
+  "faultProvenance": [
+    "Zephyr",
+    "ThreadX",
+    "Tock"
+  ]
 }
