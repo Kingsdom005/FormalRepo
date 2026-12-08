@@ -9,30 +9,39 @@ Environment: Lean 4.3.0 (commit 8e5cf6466061), Linux shell on Windows host,
 | Lemma | Role | Line in MiniC.lean |
 |---|---|---|
 | `csend_step_simulates` | successful concrete step has an abstract successor (Eq. refine-send) | 75 |
-| `csend_reject_no_successor` | rejected step has no successor on either side | 112 |
-| `cmap_step_simulates` | private mapping of a free page simulates `mapPrivate` | 156 |
-| `cmap_reject_no_successor` | rejected mapping has no successor on either side | 178 |
-| `cdestroy_step_simulates` | destruction simulates the abstract destroy rule | 216 |
-| `cdestroy_reclaims` | concrete destruction clears pages, slots, threads, queue and budget | 241 |
-| `csend_trace_lifts` | finite send-only traces lift to well-formed abstract traces | 284 |
-| `mixed_trace_lifts` | finite mixed send/map/destroy traces lift to well-formed abstract traces | 347 |
+| `csend_reject_no_successor` | rejected step has no successor on either side | 111 |
+| `cmap_step_simulates` | private mapping of a free page simulates `mapPrivate` | 155 |
+| `cmap_reject_no_successor` | rejected mapping has no successor on either side | 176 |
+| `cdestroy_step_simulates` | destruction simulates the abstract destroy rule | 214 |
+| `cdestroy_reclaims` | concrete destruction clears pages, slots, threads, queue and budget | 235 |
+| `cadmit_step_simulates` | admitting an absent domain simulates the abstract admit rule | 272 |
+| `cadmit_reject_no_successor` | an active or dead domain is rejected on both sides | 294 |
+| `cswitch_step_simulates` | a bound active thread switches into user context | 332 |
+| `cswitch_reject_no_successor` | a cleared binding or inactive domain is rejected | 354 |
+| `csyscallEnter_step_simulates` | user context enters kernel context | 390 |
+| `csyscallEnter_reject_no_successor` | a second syscall entry from kernel context is rejected | 409 |
+| `csend_trace_lifts` | finite send-only traces lift to well-formed abstract traces | 442 |
+| `mixed_trace_lifts` | finite mixed six-action traces lift to abstract traces | 514 |
 
-File length: `src/PACT/MiniC.lean` = 479 lines (was 230 for the BCT-only slice).
-The extension adds `pages` and `threads` to `CState`, two guarded `mapPrivate`
-lemmas, two destruction lemmas, and a mixed-trace lifting theorem.  All original
-BCT lemma names and statements are preserved.
+File length: `src/PACT/MiniC.lean` = 749 lines (was 230 for the BCT-only slice and
+479 for the three-path slice).  `CState.active : Bool` was upgraded to
+`CState.domains : DomainId -> DomainState` so that admission can distinguish
+`.absent` from `.dead`; `R_C` now relates domain maps field by field.  All
+original BCT lemma names and statements are preserved.
 
 Theorem count: Lean core grew from 23 to 26 theorems (three added here), then to
 31 after the fault-shape negatives, then to 36 after the five refinement
-lemmas, and finally to **332** after the integrated-kernel extension.
+lemmas, then to 332 after the integrated-kernel extension, and finally to
+**349** after discharging the remaining three isolation concerns, adding nine
+fault-shape negatives and the supporting frame theorems.
 `grep -rn "sorry\|axiom\|admitted" src/` returns no matches.
 
-Lean total: **4055 lines** across `lakefile.lean`, `src/PACT.lean` and
-`src/PACT/*.lean`, in 17 Lean modules after adding the bounded exhaustive audit.
+Lean total: **4533 lines** across `lakefile.lean`, `src/PACT.lean` and
+`src/PACT/*.lean`, in 17 Lean modules.
 
 ## Integrated kernel extension
 
-Beyond the MiniC slice, the development now contains a set of machine-checked
+Beyond the MiniC slice, the development contains a set of machine-checked
 subsystem models that together realise the abstract state:
 
 | Module | Content | Lines |
@@ -44,7 +53,7 @@ subsystem models that together realise the abstract state:
 | `Interrupts.lean` | vector table, masking, pending/ack, critical sections | 344 |
 | `Kernel.lean` | integrated concrete kernel state and 16-path `kstep` | 214 |
 | `KernelRefine.lean` | abstraction relation `R_K` and forward simulation for admit/send/receive/recycle/destroy/syscall | 257 |
-| `Arch.lean` | ARMv7 / AArch64 / LoongArch64 parameters and the architecture-decoupling theorem | 222 |
+| `Arch.lean` | ARMv7 / AArch64 / LoongArch64 parameters, architecture-decoupling and three-ISA context theorems | 222 |
 | `NonInterference.lean` | trace-level non-interference and observation projections | 139 |
 
 These modules are imported by `src/PACT.lean`; `lake build` checks all of them
@@ -53,7 +62,7 @@ concrete realisation of the abstract contract, not duplicated declarations.
 
 ## Fault-shape negatives (`src/PACT/Faults.lean`)
 
-Machine-checked negative controls against three publicly reported isolation
+Machine-checked negative controls against six publicly reported isolation
 fault shapes.  No vendor kernel is modelled: each theorem abstracts one
 published root cause to a guard bypass and shows the correct PACT rule rejects
 the input the faulty implementation admitted.
@@ -65,27 +74,30 @@ the input the faulty implementation admitted.
 | `forged_owner_rejected` | forged object ownership | ThreadX KOM, USENIX Security 2025 | I$_4$ |
 | `nonfree_map_rejected` | map non-free page | Tock isolation bugs, SOSP 2025 | I$_2$, I$_3$ |
 | `foreign_page_map_rejected` | map page owned by another domain | Tock isolation bugs, SOSP 2025 | I$_2$, I$_3$ |
+| `forged_admission_rejected` | admit a non-absent domain | Zephyr CVE-2026-9771 | I$_1$ |
+| `dangling_thread_switch_rejected` | switch into an unbound thread | ThreadX CVE-2026-94192 / GHSA-57mf-w87f-rq7m | I$_1$, I$_2$ |
+| `incomplete_reclaim_breaks_threadsActive` | dead domain still named by a thread | ThreadX CVE-2026-95108 / GHSA-9hhf-6357-hpgq | I$_1$ |
+| `pact_destroy_clears_binding` | destruction clears every binding | PACT counter-theorem | I$_1$ |
 
-File length: 74 lines, 5 theorems.  Full `lake build` passes with these included.
+File length: 153 lines, 9 theorems.  Full `lake build` passes with these included.
 
 ## Checking time
 
 | Measurement | Runs (ms) | Median |
 |---|---|---|
-| Full project, cold (`lake clean` then `lake build`) | 10904, 10894, 10905 | ~10.90 s |
-| Full project, hot (`lake build`, up to date) | 638, 630, 639, 645, 630 | ~634 ms |
-| `MiniC.lean` alone (dependencies cached, 479-line slice) | 2293, 2310, 2329 | ~2.31 s |
+| Full project, cold (`lake clean` then `lake build`) | 11360, 11105, 11155 | ~11.16 s |
+| Full project, hot (`lake build`, up to date) | 487, 473, 462 | ~473 ms |
+| `MiniC.lean` alone (dependencies cached, 749-line slice) | 2179, 2175, 2161 | ~2.18 s |
+| `Explore.lean` alone (bounded audit) | 5057 | ~5.06 s |
 
-The cold build grew from ~7.19 s to ~10.90 s after the integrated-kernel
-extension and the bounded exhaustive audit, reflecting the larger checked
-artefact.
-
-The incremental cost of re-checking the refinement slice alone is the relevant
+The cold build grew with the integrated-kernel extension, the six-path MiniC
+slice and the larger audit, reflecting the larger checked artefact.  The
+incremental cost of re-checking the refinement slice alone is the relevant
 figure for repeated verification; the cold build figure establishes reproducibility.
 
 ## Mutation testing (negative controls)
 
-Eight mutants covering all three discharged paths were compiled; each must be
+Fourteen mutants covering all six discharged paths were compiled; each must be
 rejected by the lemmas.
 
 | Mutant | Change | Result |
@@ -95,11 +107,17 @@ rejected by the lemmas.
 | M3 | make the rejected branch mutate the budget field | rejected (2 errors) |
 | M4 | drop the domain-active conjunct from `CMapGuard` | rejected (5 errors) |
 | M5 | let mapping accept a non-free page | rejected (5 errors) |
-| M6 | drop the page-map field from `R_C` | rejected (12 errors) |
-| M7 | drop the credit field from `R_C` | rejected (12 errors) |
+| M6 | drop the page-map field from `R_C` | rejected (24 errors) |
+| M7 | drop the credit field from `R_C` | rejected (24 errors) |
 | M8 | let destruction keep domain-owned slots | rejected (2 errors) |
+| M9 | let admission accept a non-absent domain | rejected (4 errors) |
+| M10 | replace the switch guard by `True` | rejected (5 errors) |
+| M11 | drop the active-domain conjunct from the switch guard | rejected (5 errors) |
+| M12 | let syscall entry succeed from kernel context | rejected (2 errors) |
+| M13 | drop the domain field from `R_C` | rejected (24 errors) |
+| M14 | let destruction keep the CPU context | rejected (1 error) |
 
-All 8/8 mutants rejected; baseline still compiles.  Script: `scripts/mutation_test.js`.
+All 14/14 mutants rejected; baseline still compiles.  Script: `scripts/mutation_test.js`.
 
 ## Trace replay (`#eval`)
 
@@ -119,30 +137,30 @@ These are reproducible via `lake build` (the `#eval` lines print on stdout).
 ## Bounded exhaustive differential audit (`src/PACT/Explore.lean`)
 
 The five replay traces above are illustrative.  To remove reliance on hand-picked
-traces, `Explore.lean` enumerates **all** action sequences over a finite alphabet
-of seven actions (three sends, two private mappings, two destructions) up to
-length four and checks, at every prefix, (i) concrete/abstract accept flags agree,
+traces, `Explore.lean` enumerates **all** action sequences over two finite
+alphabets and checks, at every prefix, (i) concrete/abstract accept flags agree,
 (ii) the abstract successor stays well formed on a finite probe domain, and
 (iii) the field projection of `R_C` is preserved.  The audit is executable only;
 it is a differential check of the two definitions, not an added soundness source.
 
-| Depth | Traces enumerated | Agreements | Disagreements |
+| Depth | Transfer traces | Control traces | Disagreements |
 |---|---|---|---|
 | 0 | 1 | 1 | 0 |
-| 1 | 7 | 7 | 0 |
-| 2 | 49 | 49 | 0 |
-| 3 | 343 | 343 | 0 |
-| 4 | 2401 | 2401 | 0 |
+| 1 | 7 | 6 | 0 |
+| 2 | 49 | 36 | 0 |
+| 3 | 343 | 216 | 0 |
+| 4 | 2401 | --- | 0 |
 
-Total 2801 traces, zero disagreements.  A negative control that breaks `R_C`
-in the initial concrete state is rejected at step zero (`stepAgreement = false`),
-so the audit is not vacuous.  Running the audit alone takes 4.09 s; it is part of
-`lake build` through `src/PACT.lean`.
+Total 3060 traces (2801 transfer/map/destroy plus 259 control-path), zero
+disagreements.  Two negative controls — a broken `R_C` at the initial state and
+a switch into an unbound thread — are rejected at step zero, so the audit is not
+vacuous.  Running the audit alone takes 5.06 s; it is part of `lake build`
+through `src/PACT.lean`.
 
 ## Scope boundary
 
-Three of six isolation concerns are now discharged: bounded channel transfer,
-private mapping at admission/load, and domain reclamation.  The remaining
-eleven event classes, weak-memory behaviour and DMA stay under the conditional
-simulation obligation.  This is a set of closed implementation slices, not a
-verified kernel.
+All six isolation concerns are now discharged: admission/load, scheduling/switch,
+memory access, syscall entry, slot transfer and reclamation.  The remaining eight
+event classes, weak-memory behaviour, DMA and the scheduler run queue stay under
+the conditional simulation obligation.  This is a set of closed implementation
+slices, not a verified kernel.

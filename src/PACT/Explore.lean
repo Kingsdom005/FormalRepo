@@ -36,8 +36,9 @@ def auditAlphabet : List CAction :=
     CAction.destroy 2 ]
 
 def auditInitial : CState :=
+  let active : DomainState := .active 16 16 0 (Nat.le_refl 16) (Nat.zero_le 16)
   { CState.initial with
-    active := fun d => d = 1 || d = 2
+    domains := fun d => if d = 1 || d = 2 then active else .absent
     hdr := fun s => if s = 10 || s = 11 then .held 1 else .free
     budget := fun d => if d = 1 || d = 2 then 8 else 0 }
 
@@ -53,11 +54,22 @@ def auditAbstract : State :=
     audit checks equality on the ids that can appear in the alphabet and on
     two fresh ids with each step. -/
 
-def probeIds : List Nat := [0, 1, 2, 7, 8, 10, 11, 12]
+def probeIds : List Nat := [0, 1, 2, 7, 8, 10, 11, 12, 20, 21, 22]
 
 def allOn (p : Nat -> Bool) : List Nat -> Bool
   | [] => true
   | x :: rest => p x && allOn p rest
+
+/-! `DomainState` carries proof fields, so it has no decidable equality.  The
+    audit compares its observable shape only: tag plus limit/reserved/used. -/
+
+def domainStateEq (a b : DomainState) : Bool :=
+  match a, b with
+  | .absent, .absent => true
+  | .dead, .dead => true
+  | .active l₁ r₁ u₁ _ _, .active l₂ r₂ u₂ _ _ =>
+      l₁ == l₂ && r₁ == r₂ && u₁ == u₂
+  | _, _ => false
 
 /-! Boolean projection of `R_C` on the probe domain. -/
 
@@ -67,7 +79,7 @@ def corrProbe (c : CState) (s : State) : Bool :=
   allOn (fun d => decide (c.budget d == s.credit d)) probeIds &&
   allOn (fun p => decide (c.pages p == s.pages p)) probeIds &&
   allOn (fun t => decide (c.threads t == s.threads t)) probeIds &&
-  allOn (fun d => decide (c.active d == isActive (s.domains d))) probeIds &&
+  allOn (fun d => domainStateEq (c.domains d) (s.domains d)) probeIds &&
   decide (c.ctx == s.context)
 
 /-! Boolean projection of `WellFormed` on the probe domain. -/
@@ -100,10 +112,10 @@ def appendList : List CAction -> List CAction -> List CAction
   | xs, [] => xs
   | xs, y :: ys => appendList (xs ++ [y]) ys
 
-def sequences : Nat -> List (List CAction)
+def sequencesOver (alphabet : List CAction) : Nat -> List (List CAction)
   | 0 => [[]]
   | n + 1 =>
-      let shorter := sequences n
+      let shorter := sequencesOver alphabet n
       let rec expand (ls : List (List CAction)) : List (List CAction) :=
         match ls with
         | [] => []
@@ -112,8 +124,10 @@ def sequences : Nat -> List (List CAction)
               match as with
               | [] => []
               | a :: more => appendList pre [a] :: withA more
-            withA auditAlphabet ++ expand rest
+            withA alphabet ++ expand rest
       expand shorter
+
+def sequences (n : Nat) : List (List CAction) := sequencesOver auditAlphabet n
 
 /-! Replay one trace, returning `false` at the first disagreement. -/
 
@@ -129,11 +143,15 @@ def countOk : List Bool -> Nat
   | true :: rest => 1 + countOk rest
   | false :: rest => countOk rest
 
-def auditAtDepth (n : Nat) : Nat × Nat :=
-  let trs := sequences n
-  let results := trs.map (fun tr => replayAgreement auditInitial auditAbstract tr)
+def auditAtDepthWith (alphabet : List CAction) (ci : CState) (sa : State)
+    (n : Nat) : Nat × Nat :=
+  let trs := sequencesOver alphabet n
+  let results := trs.map (fun tr => replayAgreement ci sa tr)
   let good := countOk results
   (good, results.length - good)
+
+def auditAtDepth (n : Nat) : Nat × Nat :=
+  auditAtDepthWith auditAlphabet auditInitial auditAbstract n
 
 /-! Exhaustive audit: depth 0--4 enumerate 1, 7, 49, 343 and 2401 traces;
     every step of every trace is checked against the abstract contract. -/
@@ -144,6 +162,37 @@ def auditAtDepth (n : Nat) : Nat × Nat :=
 #eval auditAtDepth 3
 #eval auditAtDepth 4
 
+/-! A second alphabet exercises the three newly discharged control paths:
+    admission, bound-thread switch and syscall entry.  Depth 0--3 enumerates
+    1, 6, 36 and 216 sequences.  A successful switch followed by syscall entry
+    is reachable in this alphabet, so both branches of the context guard are
+    audited, together with a destroy that invalidates a later switch. -/
+
+def controlAlphabet : List CAction :=
+  [ CAction.admit 3 8,
+    CAction.admit 1 8,
+    CAction.switch 20 1,
+    CAction.switch 22 1,
+    CAction.syscallEnter,
+    CAction.destroy 2 ]
+
+def controlInitial : CState :=
+  let active : DomainState := .active 16 16 0 (Nat.le_refl 16) (Nat.zero_le 16)
+  { CState.initial with
+    domains := fun d => if d = 1 || d = 2 then active else .absent,
+    threads := fun t => if t = 20 then some 1 else if t = 21 then some 2 else none }
+
+def controlAbstract : State :=
+  let active : DomainState := .active 16 16 0 (Nat.le_refl 16) (Nat.zero_le 16)
+  { State.initial with
+    domains := fun d => if d = 1 || d = 2 then active else .absent,
+    threads := fun t => if t = 20 then some 1 else if t = 21 then some 2 else none }
+
+#eval auditAtDepthWith controlAlphabet controlInitial controlAbstract 0
+#eval auditAtDepthWith controlAlphabet controlInitial controlAbstract 1
+#eval auditAtDepthWith controlAlphabet controlInitial controlAbstract 2
+#eval auditAtDepthWith controlAlphabet controlInitial controlAbstract 3
+
 /-! Negative control: a concrete state whose slot 10 is free while the abstract
     state still holds it by domain 1 must be rejected at step zero. -/
 
@@ -151,5 +200,12 @@ def auditBrokenInitial : CState :=
   { auditInitial with hdr := fun _ => .free }
 
 #eval stepAgreement auditBrokenInitial auditAbstract (CAction.send 10 1 2)
+
+/-! Second negative control: a switch into an unbound thread must disagree. -/
+
+def controlBrokenInitial : CState :=
+  { controlInitial with threads := fun _ => none }
+
+#eval stepAgreement controlBrokenInitial controlAbstract (CAction.switch 20 1)
 
 end PACT

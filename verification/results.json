@@ -1,14 +1,14 @@
 {
   "config": "1.0",
   "stats": {
-    "declarations": 332,
+    "declarations": 349,
     "eventConstructors": 14,
     "architectureInstances": 3,
     "wellFormedFields": 2,
     "paperInvariants": 6,
     "forbidden": 0,
-    "miniCLemmas": 8,
-    "faultTheorems": 5,
+    "miniCLemmas": 14,
+    "faultTheorems": 9,
     "faultProvenance": 3,
     "sourceAnchors": 3
   },
@@ -48,7 +48,7 @@
         {
           "name": "theorem/lemma declarations",
           "pass": true,
-          "detail": "332/332"
+          "detail": "349/349"
         },
         {
           "name": "no sorry/axiom/admitted",
@@ -58,17 +58,17 @@
         {
           "name": "lake build",
           "pass": true,
-          "detail": "exit 0; 431 ms"
+          "detail": "exit 0; 471 ms"
         },
         {
           "name": "mutants rejected",
           "pass": true,
-          "detail": "8/8; baseline OK"
+          "detail": "14/14; baseline OK"
         },
         {
           "name": "bounded audit",
           "pass": true,
-          "detail": "2801/2801 traces, 0 disagreements"
+          "detail": "3060/3060 traces, 0 disagreements"
         }
       ]
     },
@@ -80,7 +80,7 @@
         {
           "name": "fault-shape theorems",
           "pass": true,
-          "detail": "5/5"
+          "detail": "9/9"
         },
         {
           "name": "independent provenance labels",
@@ -97,7 +97,7 @@
         {
           "name": "MiniC refinement lemmas",
           "pass": true,
-          "detail": "8/8"
+          "detail": "14/14"
         },
         {
           "name": "host-kernel source anchors",
@@ -114,53 +114,53 @@
         {
           "name": "cold timing",
           "pass": true,
-          "detail": "8913 ms (samples: 8913, 8896, 8975; paper reference 10900 ms)"
+          "detail": "10998 ms (samples: 10998, 11240, 10991; paper reference 11155 ms)"
         },
         {
           "name": "hot timing",
           "pass": true,
-          "detail": "403 ms (samples: 403, 420, 397; paper reference 634 ms)"
+          "detail": "457 ms (samples: 433, 485, 457; paper reference 473 ms)"
         },
         {
           "name": "slice timing",
           "pass": true,
-          "detail": "1766 ms (samples: 1827, 1766, 1750; paper reference 2310 ms)"
+          "detail": "2259 ms (samples: 2403, 2210, 2259; paper reference 2175 ms)"
         },
         {
           "name": "audit timing",
           "pass": true,
-          "detail": "3549 ms (samples: 3549; paper reference 4090 ms)"
+          "detail": "5232 ms (samples: 5232; paper reference 5057 ms)"
         }
       ],
       "measured": {
         "cold": {
-          "medianMs": 8913,
+          "medianMs": 10998,
           "samples": [
-            8913,
-            8896,
-            8975
+            10998,
+            11240,
+            10991
           ]
         },
         "hot": {
-          "medianMs": 403,
+          "medianMs": 457,
           "samples": [
-            403,
-            420,
-            397
+            433,
+            485,
+            457
           ]
         },
         "slice": {
-          "medianMs": 1766,
+          "medianMs": 2259,
           "samples": [
-            1827,
-            1766,
-            1750
+            2403,
+            2210,
+            2259
           ]
         },
         "audit": {
-          "medianMs": 3549,
+          "medianMs": 5232,
           "samples": [
-            3549
+            5232
           ]
         }
       },

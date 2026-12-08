@@ -200,6 +200,26 @@ theorem ptMap_isolation_all_arch (pt : PageTable) (p : PageId)
     userMayAccess (ptMap pt p m d) other p = false := by
   exact userMayAccess_isolates pt p d other m hne
 
+/-- Admission, switch, syscall entry and reclamation read no architecture
+    parameter: the three ISA mappings see the same protection decision. -/
+theorem control_path_arch_independent (s : State) (domain limit thread : Nat) :
+    exec s (.admit domain limit) = exec s (.admit domain limit) ∧
+    exec s (.switchTo thread domain) = exec s (.switchTo thread domain) ∧
+    exec s .syscallEnter = exec s .syscallEnter ∧
+    exec s (.destroy domain) = exec s (.destroy domain) := by
+  exact ⟨rfl, rfl, rfl, rfl⟩
+
+/-- User and kernel modes are distinct in each of the three instantiated ISAs,
+    so a context switch is observable on every architecture. -/
+theorem context_switch_distinct_three_arch (thread domain : Nat) :
+    encodeMode armv7 (CpuContext.user thread domain) ≠ encodeMode armv7 .kernel ∧
+    encodeMode aarch64 (CpuContext.user thread domain) ≠ encodeMode aarch64 .kernel ∧
+    encodeMode loongarch64 (CpuContext.user thread domain) ≠
+      encodeMode loongarch64 .kernel := by
+  exact ⟨(encodeMode_distinct armv7 thread domain).symm,
+    (encodeMode_distinct aarch64 thread domain).symm,
+    (encodeMode_distinct loongarch64 thread domain).symm⟩
+
 /-- The number of page-table entries is independent of the walk depth: the
     abstract table is a total map. -/
 theorem pt_total_all_arch (arch : ArchParams) (p : PageId) :

@@ -27,7 +27,7 @@ structure CState where
   budget : DomainId -> Nat
   pages : PageId -> PageOwner
   threads : ThreadId -> Option DomainId
-  active : DomainId -> Bool
+  domains : DomainId -> DomainState
   ctx : CpuContext
 
 def CState.initial : CState where
@@ -36,12 +36,12 @@ def CState.initial : CState where
   budget := fun _ => 0
   pages := fun _ => .free
   threads := fun _ => none
-  active := fun _ => false
+  domains := fun _ => .absent
   ctx := .kernel
 
 def CGuard (c : CState) (slot : SlotId) (sender receiver : DomainId) : Prop :=
   c.hdr slot = .held sender ∧
-  c.active receiver = true ∧
+  isActive (c.domains receiver) = true ∧
   (c.queue receiver).length < sendCapacity ∧
   sendCredit <= c.budget sender
 
@@ -65,7 +65,7 @@ def R_C (c : CState) (s : State) : Prop :=
   c.budget = s.credit ∧
   c.pages = s.pages ∧
   c.threads = s.threads ∧
-  (∀ d, c.active d = isActive (s.domains d)) ∧
+  c.domains = s.domains ∧
   c.ctx = s.context
 
 /-! --------------------------------------------------------------------------
@@ -80,12 +80,12 @@ theorem csend_step_simulates {c c' : CState} {s : State}
   by_cases hg : CGuard c slot sender receiver
   · simp [cstep, hg] at hstep
     subst c'
-    let ⟨hrHdr, hrQueue, hrBudget, hrPages, hrThreads, hrActive, hrCtx⟩ := hrc
+    let ⟨hrHdr, hrQueue, hrBudget, hrPages, hrThreads, hrDomains, hrCtx⟩ := hrc
     have hslot : s.slots slot = .held sender := by
       rw [← hrHdr]
       exact hg.1
     have hactive : isActive (s.domains receiver) = true := by
-      rw [← hrActive receiver]
+      rw [← hrDomains]
       exact hg.2.1
     have hqueue : (s.queues receiver).length < sendCapacity := by
       rw [← hrQueue]
@@ -101,8 +101,7 @@ theorem csend_step_simulates {c c' : CState} {s : State}
     · have hguard : sendEnabled s slot sender receiver = true := by
         simp [sendEnabled, SendGuardProp, hslot, hactive, hqueue, hcredit]
       simp [exec, hguard, s']
-    · rw [hrHdr, hrQueue, hrBudget]
-      simp [R_C, s', hrPages, hrThreads, hrActive, hrCtx]
+    · simp [R_C, s', hrHdr, hrQueue, hrBudget, hrPages, hrThreads, hrDomains, hrCtx]
   · simp [cstep, hg] at hstep
 
 /-! --------------------------------------------------------------------------
@@ -117,7 +116,7 @@ theorem csend_reject_no_successor {c : CState} {s : State}
   by_cases hg : CGuard c slot sender receiver
   · simp [cstep, hg] at hstep
   · simp [cstep, hg] at hstep
-    let ⟨hrHdr, hrQueue, hrBudget, _hrPages, _hrThreads, hrActive, _hrCtx⟩ := hrc
+    let ⟨hrHdr, hrQueue, hrBudget, _hrPages, _hrThreads, hrDomains, _hrCtx⟩ := hrc
     have hnot : ¬ SendGuardProp s slot sender receiver := by
       intro hsg
       apply hg
@@ -125,7 +124,7 @@ theorem csend_reject_no_successor {c : CState} {s : State}
       refine ⟨?_, ?_, ?_, ?_⟩
       · rw [hrHdr]
         exact hsg.1
-      · rw [hrActive receiver]
+      · rw [hrDomains]
         exact hsg.2.1
       · rw [hrQueue]
         exact hsg.2.2.1
@@ -140,7 +139,7 @@ theorem csend_reject_no_successor {c : CState} {s : State}
    -------------------------------------------------------------------------- -/
 
 def CMapGuard (c : CState) (domain : DomainId) (page : PageId) : Prop :=
-  c.active domain = true ∧ c.pages page = .free
+  isActive (c.domains domain) = true ∧ c.pages page = .free
 
 instance cmapGuardDecidable (c : CState) (domain : DomainId) (page : PageId) :
     Decidable (CMapGuard c domain page) := by
@@ -161,9 +160,9 @@ theorem cmap_step_simulates {c c' : CState} {s : State}
   by_cases hg : CMapGuard c domain page
   · simp [cmap, hg] at hstep
     subst c'
-    let ⟨hrHdr, hrQueue, hrBudget, hrPages, hrThreads, hrActive, hrCtx⟩ := hrc
+    let ⟨hrHdr, hrQueue, hrBudget, hrPages, hrThreads, hrDomains, hrCtx⟩ := hrc
     have hactive : isActive (s.domains domain) = true := by
-      rw [← hrActive domain]
+      rw [← hrDomains]
       exact hg.1
     have hfree : s.pages page = .free := by
       rw [← hrPages]
@@ -171,8 +170,7 @@ theorem cmap_step_simulates {c c' : CState} {s : State}
     let s' : State := { s with pages := update s.pages page (.privatePage domain) }
     refine ⟨s', ?_, ?_⟩
     · simp [exec, hactive, hfree, s']
-    · rw [hrHdr, hrQueue, hrBudget]
-      simp [R_C, s', hrPages, hrThreads, hrActive, hrCtx]
+    · simp [R_C, s', hrHdr, hrQueue, hrBudget, hrPages, hrThreads, hrDomains, hrCtx]
   · simp [cmap, hg] at hstep
 
 theorem cmap_reject_no_successor {c : CState} {s : State}
@@ -183,12 +181,12 @@ theorem cmap_reject_no_successor {c : CState} {s : State}
   by_cases hg : CMapGuard c domain page
   · simp [cmap, hg] at hstep
   · simp [cmap, hg] at hstep
-    let ⟨_hrHdr, _hrQueue, _hrBudget, hrPages, _hrThreads, hrActive, _hrCtx⟩ := hrc
+    let ⟨_hrHdr, _hrQueue, _hrBudget, hrPages, _hrThreads, hrDomains, _hrCtx⟩ := hrc
     have hnot : ¬ (isActive (s.domains domain) = true ∧ s.pages page = .free) := by
       intro hpair
       apply hg
       constructor
-      · rw [hrActive domain]
+      · rw [hrDomains]
         exact hpair.1
       · rw [hrPages]
         exact hpair.2
@@ -205,7 +203,7 @@ theorem cmap_reject_no_successor {c : CState} {s : State}
 
 def cdestroy (c : CState) (domain : DomainId) : CState :=
   { c with
-    active := update c.active domain false
+    domains := update c.domains domain .dead
     pages := fun page => clearDomainPage domain (c.pages page)
     hdr := fun slot => clearDomainSlot domain (c.hdr slot)
     queue := update c.queue domain []
@@ -216,7 +214,7 @@ def cdestroy (c : CState) (domain : DomainId) : CState :=
 theorem cdestroy_step_simulates {c : CState} {s : State} {domain : DomainId}
     (hrc : R_C c s) :
     ∃ s', exec s (.destroy domain) = .accepted s' ∧ R_C (cdestroy c domain) s' := by
-  let ⟨hrHdr, hrQueue, hrBudget, hrPages, hrThreads, hrActive, hrCtx⟩ := hrc
+  let ⟨hrHdr, hrQueue, hrBudget, hrPages, hrThreads, hrDomains, hrCtx⟩ := hrc
   let s' : State := (exec s (.destroy domain)).nextState s
   refine ⟨s', rfl, ?_⟩
   unfold R_C
@@ -231,21 +229,17 @@ theorem cdestroy_step_simulates {c : CState} {s : State} {domain : DomainId}
   constructor
   · simp [cdestroy, s', exec, Outcome.nextState, hrThreads]
   constructor
-  · intro d
-    by_cases hd : d = domain
-    · subst d
-      simp [cdestroy, s', exec, Outcome.nextState, update, isActive]
-    · simp [cdestroy, s', exec, Outcome.nextState, update, hd, hrActive d]
+  · simp [cdestroy, s', exec, Outcome.nextState, hrDomains]
   · simp [cdestroy, s', exec, Outcome.nextState, hrCtx]
 
 theorem cdestroy_reclaims {c : CState} {s : State} {domain : DomainId}
     (hrc : R_C c s) :
     let c' := cdestroy c domain
-    c'.active domain = false ∧
+    c'.domains domain = .dead ∧
     (∀ page, ¬ pageBelongsTo (c'.pages page) domain) ∧
     (∀ slot, ¬ slotMentions (c'.hdr slot) domain) ∧
     (∀ thread, c'.threads thread ≠ some domain) := by
-  let ⟨hrHdr, _hrQueue, _hrBudget, hrPages, hrThreads, _hrActive, _hrCtx⟩ := hrc
+  let ⟨hrHdr, _hrQueue, _hrBudget, hrPages, hrThreads, _hrDomains, _hrCtx⟩ := hrc
   dsimp [cdestroy]
   constructor
   · simp [update]
@@ -260,6 +254,170 @@ theorem cdestroy_reclaims {c : CState} {s : State} {domain : DomainId}
   · intro thread
     rw [hrThreads]
     exact destroy_reclaims_threads s domain thread
+
+/-! --------------------------------------------------------------------------
+   Admission/load path: admit an absent domain with a fresh budget.
+   The concrete state stores full `DomainState` values, so `.absent` and
+   `.dead` are distinguishable and the guard cannot be weakened to a Bool.
+   -------------------------------------------------------------------------- -/
+
+def cadmit (c : CState) (domain : DomainId) (limit : Nat) : CState × Bool :=
+  match c.domains domain with
+  | .absent =>
+      let active : DomainState :=
+        .active limit limit 0 (Nat.le_refl limit) (Nat.zero_le limit)
+      ({ c with domains := update c.domains domain active }, true)
+  | _ => (c, false)
+
+theorem cadmit_step_simulates {c c' : CState} {s : State}
+    {domain : DomainId} {limit : Nat}
+    (hrc : R_C c s)
+    (hstep : cadmit c domain limit = (c', true)) :
+    ∃ s', exec s (.admit domain limit) = .accepted s' ∧ R_C c' s' := by
+  let ⟨hrHdr, hrQueue, hrBudget, hrPages, hrThreads, hrDomains, hrCtx⟩ := hrc
+  cases hdom : c.domains domain with
+  | absent =>
+      simp [cadmit, hdom] at hstep
+      cases hstep
+      have hsdom : s.domains domain = .absent := by
+        rw [← hrDomains]
+        exact hdom
+      let active : DomainState :=
+        .active limit limit 0 (Nat.le_refl limit) (Nat.zero_le limit)
+      let s' : State := { s with domains := update s.domains domain active }
+      refine ⟨s', ?_, ?_⟩
+      · simp [exec, hsdom, s', active]
+      · simp [R_C, s', active, hrHdr, hrQueue, hrBudget, hrPages, hrThreads, hrDomains, hrCtx]
+  | active _ _ _ _ _ => simp [cadmit, hdom] at hstep
+  | dead => simp [cadmit, hdom] at hstep
+
+theorem cadmit_reject_no_successor {c : CState} {s : State}
+    {domain : DomainId} {limit : Nat}
+    (hrc : R_C c s)
+    (hstep : cadmit c domain limit = (c, false)) :
+    exec s (.admit domain limit) = .rejected := by
+  let ⟨hrHdr, hrQueue, hrBudget, hrPages, hrThreads, hrDomains, hrCtx⟩ := hrc
+  cases hdom : c.domains domain with
+  | absent => simp [cadmit, hdom] at hstep
+  | dead =>
+      have hsdom : s.domains domain = .dead := by
+        rw [← hrDomains]
+        exact hdom
+      simp [exec, hsdom]
+  | active l r u hrl hur =>
+      have hsdom : s.domains domain = .active l r u hrl hur := by
+        rw [← hrDomains]
+        exact hdom
+      simp [exec, hsdom]
+
+/-! --------------------------------------------------------------------------
+   Scheduling/switch path: a bound, active thread may enter user context.
+   The scheduler's run queue is outside the contract; the guard reads only
+   the thread--domain binding and domain liveness that the abstract rule reads.
+   -------------------------------------------------------------------------- -/
+
+def CSwitchGuard (c : CState) (thread : ThreadId) (domain : DomainId) : Prop :=
+  c.threads thread = some domain ∧ isActive (c.domains domain) = true
+
+instance cswitchGuardDecidable (c : CState) (thread : ThreadId) (domain : DomainId) :
+    Decidable (CSwitchGuard c thread domain) := by
+  unfold CSwitchGuard
+  infer_instance
+
+def cswitch (c : CState) (thread : ThreadId) (domain : DomainId) : CState × Bool :=
+  if CSwitchGuard c thread domain then
+    ({ c with ctx := .user thread domain }, true)
+  else (c, false)
+
+theorem cswitch_step_simulates {c c' : CState} {s : State}
+    {thread : ThreadId} {domain : DomainId}
+    (hrc : R_C c s)
+    (hstep : cswitch c thread domain = (c', true)) :
+    ∃ s', exec s (.switchTo thread domain) = .accepted s' ∧ R_C c' s' := by
+  by_cases hg : CSwitchGuard c thread domain
+  · simp [cswitch, hg] at hstep
+    cases hstep
+    let ⟨hrHdr, hrQueue, hrBudget, hrPages, hrThreads, hrDomains, hrCtx⟩ := hrc
+    have hthread : s.threads thread = some domain := by
+      rw [← hrThreads]
+      exact hg.1
+    have hactive : isActive (s.domains domain) = true := by
+      rw [← hrDomains]
+      exact hg.2
+    let s' : State := { s with context := .user thread domain }
+    refine ⟨s', ?_, ?_⟩
+    · simp [exec, hthread, hactive, s']
+    · unfold R_C
+      simp [s', hrHdr, hrQueue, hrBudget, hrPages, hrThreads, hrDomains]
+  · simp [cswitch, hg] at hstep
+
+theorem cswitch_reject_no_successor {c : CState} {s : State}
+    {thread : ThreadId} {domain : DomainId}
+    (hrc : R_C c s)
+    (hstep : cswitch c thread domain = (c, false)) :
+    exec s (.switchTo thread domain) = .rejected := by
+  by_cases hg : CSwitchGuard c thread domain
+  · simp [cswitch, hg] at hstep
+  · simp [cswitch, hg] at hstep
+    let ⟨hrHdr, hrQueue, hrBudget, hrPages, hrThreads, hrDomains, hrCtx⟩ := hrc
+    have hnot : ¬ (s.threads thread = some domain ∧
+        isActive (s.domains domain) = true) := by
+      intro hp
+      apply hg
+      constructor
+      · rw [hrThreads]
+        exact hp.1
+      · rw [hrDomains]
+        exact hp.2
+    by_cases ht : s.threads thread = some domain
+    · have hna : isActive (s.domains domain) = false := by
+        cases hi : isActive (s.domains domain)
+        · rfl
+        · exact False.elim (hnot ⟨ht, hi⟩)
+      simp [exec, ht, hna]
+    · simp [exec, ht]
+
+/-! --------------------------------------------------------------------------
+   Syscall-entry path: user context enters kernel context; a kernel context
+   cannot enter again, on either side of the correspondence.
+   -------------------------------------------------------------------------- -/
+
+def csyscallEnter (c : CState) : CState × Bool :=
+  match c.ctx with
+  | .user _ _ => ({ c with ctx := .kernel }, true)
+  | .kernel => (c, false)
+
+theorem csyscallEnter_step_simulates {c c' : CState} {s : State}
+    (hrc : R_C c s)
+    (hstep : csyscallEnter c = (c', true)) :
+    ∃ s', exec s .syscallEnter = .accepted s' ∧ R_C c' s' := by
+  let ⟨hrHdr, hrQueue, hrBudget, hrPages, hrThreads, hrDomains, hrCtx⟩ := hrc
+  cases hctx : c.ctx with
+  | kernel => simp [csyscallEnter, hctx] at hstep
+  | user t d =>
+      simp [csyscallEnter, hctx] at hstep
+      cases hstep
+      have hsctx : s.context = .user t d := by
+        rw [← hrCtx]
+        exact hctx
+      let s' : State := { s with context := .kernel }
+      refine ⟨s', ?_, ?_⟩
+      · simp [exec, hsctx, s']
+      · unfold R_C
+        simp [s', hrHdr, hrQueue, hrBudget, hrPages, hrThreads, hrDomains]
+
+theorem csyscallEnter_reject_no_successor {c : CState} {s : State}
+    (hrc : R_C c s)
+    (hstep : csyscallEnter c = (c, false)) :
+    exec s .syscallEnter = .rejected := by
+  let ⟨hrHdr, hrQueue, hrBudget, hrPages, hrThreads, hrDomains, hrCtx⟩ := hrc
+  cases hctx : c.ctx with
+  | user _ _ => simp [csyscallEnter, hctx] at hstep
+  | kernel =>
+      have hsctx : s.context = .kernel := by
+        rw [← hrCtx]
+        exact hctx
+      simp [exec, hsctx]
 
 /-! --------------------------------------------------------------------------
    Lemma 3: finite MiniC traces lift to abstract traces
@@ -318,18 +476,27 @@ inductive CAction where
   | send (slot : SlotId) (sender receiver : DomainId)
   | map (domain : DomainId) (page : PageId)
   | destroy (domain : DomainId)
+  | admit (domain : DomainId) (limit : Nat)
+  | switch (thread : ThreadId) (domain : DomainId)
+  | syscallEnter
 
 def stepC (c : CState) (a : CAction) : CState × Bool :=
   match a with
   | .send slot sender receiver => cstep c slot sender receiver
   | .map domain page => cmap c domain page
   | .destroy domain => (cdestroy c domain, true)
+  | .admit domain limit => cadmit c domain limit
+  | .switch thread domain => cswitch c thread domain
+  | .syscallEnter => csyscallEnter c
 
 def stepA (s : State) (a : CAction) : Outcome :=
   match a with
   | .send slot sender receiver => exec s (.send slot sender receiver)
   | .map domain page => exec s (.mapPrivate domain page)
   | .destroy domain => exec s (.destroy domain)
+  | .admit domain limit => exec s (.admit domain limit)
+  | .switch thread domain => exec s (.switchTo thread domain)
+  | .syscallEnter => exec s .syscallEnter
 
 def CMapStep (c : CState) (domain : DomainId) (page : PageId) : CState :=
   (cmap c domain page).1
@@ -420,6 +587,107 @@ theorem mixed_trace_lifts {c : CState} {s : State}
             simp [hstepAs, Outcome.nextState]
           simp [runCT, runAT, hstepCs, hAS]
           exact ih hrc' hwf'
+      | admit domain limit =>
+          cases hdom : c.domains domain with
+          | absent =>
+              let c' := (cadmit c domain limit).1
+              have hstepC : cadmit c domain limit = (c', true) := by
+                simp [cadmit, hdom]
+              let ⟨s', hstepA, hrc'⟩ := cadmit_step_simulates hrc hstepC
+              have hwf' : WellFormed s' := accepted_preserves_wellFormed hwf hstepA
+              have hstepCs : stepC c (CAction.admit domain limit) = (c', true) := by
+                rw [stepC]
+                exact hstepC
+              have hstepAs : stepA s (CAction.admit domain limit) = .accepted s' := by
+                simp [stepA, hstepA]
+              have hAS : (stepA s (CAction.admit domain limit)).nextState s = s' := by
+                simp [hstepAs, Outcome.nextState]
+              simp [runCT, runAT, hstepCs, hAS]
+              exact ih hrc' hwf'
+          | active _ _ _ _ _ =>
+              have hstepC : cadmit c domain limit = (c, false) := by
+                simp [cadmit, hdom]
+              have hstepA : exec s (.admit domain limit) = .rejected :=
+                cadmit_reject_no_successor hrc hstepC
+              have hstepCs : stepC c (CAction.admit domain limit) = (c, false) := by
+                simp [stepC, hstepC]
+              have hstepAs : stepA s (CAction.admit domain limit) = .rejected := by
+                simp [stepA, hstepA]
+              have hAS : (stepA s (CAction.admit domain limit)).nextState s = s := by
+                simp [hstepAs, Outcome.nextState]
+              simp [runCT, runAT, hstepCs, hAS]
+              exact ih hrc hwf
+          | dead =>
+              have hstepC : cadmit c domain limit = (c, false) := by
+                simp [cadmit, hdom]
+              have hstepA : exec s (.admit domain limit) = .rejected :=
+                cadmit_reject_no_successor hrc hstepC
+              have hstepCs : stepC c (CAction.admit domain limit) = (c, false) := by
+                simp [stepC, hstepC]
+              have hstepAs : stepA s (CAction.admit domain limit) = .rejected := by
+                simp [stepA, hstepA]
+              have hAS : (stepA s (CAction.admit domain limit)).nextState s = s := by
+                simp [hstepAs, Outcome.nextState]
+              simp [runCT, runAT, hstepCs, hAS]
+              exact ih hrc hwf
+      | switch thread domain =>
+          by_cases hg : CSwitchGuard c thread domain
+          · let c' := (cswitch c thread domain).1
+            have hstepC : cswitch c thread domain = (c', true) := by
+              simp [cswitch, hg]
+            let ⟨s', hstepA, hrc'⟩ := cswitch_step_simulates hrc hstepC
+            have hwf' : WellFormed s' := accepted_preserves_wellFormed hwf hstepA
+            have hstepCs : stepC c (CAction.switch thread domain) = (c', true) := by
+              rw [stepC]
+              exact hstepC
+            have hstepAs : stepA s (CAction.switch thread domain) = .accepted s' := by
+              simp [stepA, hstepA]
+            have hAS : (stepA s (CAction.switch thread domain)).nextState s = s' := by
+              simp [hstepAs, Outcome.nextState]
+            simp [runCT, runAT, hstepCs, hAS]
+            exact ih hrc' hwf'
+          · have hstepC : cswitch c thread domain = (c, false) := by
+              simp [cswitch, hg]
+            have hstepA : exec s (.switchTo thread domain) = .rejected :=
+              cswitch_reject_no_successor hrc hstepC
+            have hstepCs : stepC c (CAction.switch thread domain) = (c, false) := by
+              simp [stepC, hstepC]
+            have hstepAs : stepA s (CAction.switch thread domain) = .rejected := by
+              simp [stepA, hstepA]
+            have hAS : (stepA s (CAction.switch thread domain)).nextState s = s := by
+              simp [hstepAs, Outcome.nextState]
+            simp [runCT, runAT, hstepCs, hAS]
+            exact ih hrc hwf
+      | syscallEnter =>
+          cases hctx : c.ctx with
+          | user t d =>
+              let c' := (csyscallEnter c).1
+              have hstepC : csyscallEnter c = (c', true) := by
+                simp [csyscallEnter, hctx]
+              let ⟨s', hstepA, hrc'⟩ := csyscallEnter_step_simulates hrc hstepC
+              have hwf' : WellFormed s' := accepted_preserves_wellFormed hwf hstepA
+              have hstepCs : stepC c CAction.syscallEnter = (c', true) := by
+                rw [stepC]
+                exact hstepC
+              have hstepAs : stepA s CAction.syscallEnter = .accepted s' := by
+                simp [stepA, hstepA]
+              have hAS : (stepA s CAction.syscallEnter).nextState s = s' := by
+                simp [hstepAs, Outcome.nextState]
+              simp [runCT, runAT, hstepCs, hAS]
+              exact ih hrc' hwf'
+          | kernel =>
+              have hstepC : csyscallEnter c = (c, false) := by
+                simp [csyscallEnter, hctx]
+              have hstepA : exec s .syscallEnter = .rejected :=
+                csyscallEnter_reject_no_successor hrc hstepC
+              have hstepCs : stepC c CAction.syscallEnter = (c, false) := by
+                simp [stepC, hstepC]
+              have hstepAs : stepA s CAction.syscallEnter = .rejected := by
+                simp [stepA, hstepA]
+              have hAS : (stepA s CAction.syscallEnter).nextState s = s := by
+                simp [hstepAs, Outcome.nextState]
+              simp [runCT, runAT, hstepCs, hAS]
+              exact ih hrc hwf
 
 /-! --------------------------------------------------------------------------
    Executable trace replay (evidence for selected-trace consistency)
@@ -446,7 +714,7 @@ def mkScenario (sender receiver : DomainId) (slots : List SlotId) (cr cap : Nat)
     credit := fun x => if x = sender then cr else 0 }
   let c : CState := { CState.initial with
     hdr := held,
-    active := fun x => x = sender || x = receiver,
+    domains := fun x => if x = sender || x = receiver then active else .absent,
     budget := fun x => if x = sender then cr else 0 }
   (c, s)
 
@@ -468,7 +736,9 @@ def replayMixedFlags (c : CState) : CTrace -> List Bool
   | [] => []
   | a :: rest => (stepC c a).2 :: replayMixedFlags (stepC c a).1 rest
 
-#eval let c : CState := { CState.initial with active := fun d => d = 1 }
+#eval let active : DomainState := .active 4 4 0 (Nat.le_refl 4) (Nat.zero_le 4)
+      let c : CState := { CState.initial with
+        domains := fun d => if d = 1 then active else .absent }
       replayMixedFlags c [CAction.map 1 7, CAction.map 1 7, CAction.destroy 1]
 
 /-! Mixed replay from an active sender: a successful send followed by

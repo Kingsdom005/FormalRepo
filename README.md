@@ -17,8 +17,8 @@ Mathlib 或外部 tactic 包。
 - 销毁域会原子清除该域的线程、页面、槽位、队列和预算。
 - 每个可接受事件以及任意有限事件轨迹都保持跨组件良构性。
 - 事件写足迹给出保守的“未改变字段”定理，支撑轨迹级局部非干扰。
-- MiniC 的 send / map / destroy 三条切片具有前向精化引理；有界穷举审计覆盖
-  2801 条轨迹且无分歧，8 个变异体全部被证明拒绝。
+- MiniC 的 admit / switch / syscall / map / send / destroy 六条切片具有前向精化
+  引理；有界穷举审计覆盖 3060 条轨迹且无分歧，14 个变异体全部被证明拒绝。
 - ARMv7、AArch64、LoongArch64 作为参数实例满足统一的入口/返回契约。
 
 ## 目录
@@ -38,7 +38,7 @@ src/PACT/Interrupts.lean  中断向量、屏蔽与临界区
 src/PACT/Kernel.lean      集成具体内核状态与 kstep
 src/PACT/KernelRefine.lean    抽象关系 R_K 与前向模拟
 src/PACT/Arch.lean        三种架构参数与解耦定理
-src/PACT/MiniC.lean       三条精化路径与轨迹回放
+src/PACT/MiniC.lean       六条精化路径与轨迹回放
 src/PACT/Faults.lean      公开故障形态的负控定理
 src/PACT/Explore.lean     有界穷举差分审计
 docs/formalization.md     建模边界与论文性质对照

@@ -52,19 +52,22 @@
 
 **命令**：`node verification/run.js --rq RQ2`
 
-**期望**：`332/332` 声明、`0 found` 禁用词、`lake build` exit 0、
-`8/8` mutants rejected 且 `baseline OK`、`2801/2801` traces、0 disagreements。
+**期望**：`348/348` 声明、`0 found` 禁用词、`lake build` exit 0、
+`14/14` mutants rejected 且 `baseline OK`、`3060/3060` traces、0 disagreements。
 
 **人工核查**：
 
 1. 运行 `lake build`（或由脚本代跑），确认无 error。
 2. 搜索源码中的 `sorry`、`axiom`、`admitted`，应为空；`.admit` 是事件构造子，
    不是证明空洞。
-3. 查看 `scripts/mutation_test.js` 的 8 个 mutant 名称与论文表格一致；脚本输出中
-   每个 mutant 应显示 `REJECTED (good, N errors)`，最后一行 `Baseline compiles: YES`。
-4. 单独运行 `lake env lean -R src src/PACT/Explore.lean`，确认输出五组
-   `(1,0) (7,0) (49,0) (343,0) (2401,0)`，第二列全为 0，最后一行 `false`
-   说明负控在初始状态即被拒绝，审计不是空转。
+3. 查看 `scripts/mutation_test.js` 的 14 个 mutant 名称：前 8 个覆盖
+   send/map/destroy，M9--M14 覆盖 admit、switch、syscall entry、`R_C` 的域字段
+   与 destroy 的上下文回收。每个都应显示 `REJECTED (good, N errors)`，
+   最后一行 `Baseline compiles: YES`。
+4. 单独运行 `lake env lean -R src src/PACT/Explore.lean`，确认输出九组：
+   原字母表 `(1,0) (7,0) (49,0) (343,0) (2401,0)`，控制路径字母表
+   `(1,0) (6,0) (36,0) (216,0)`。第二列全为 0；最后两行 `false` 是两个负控
+   （伪造槽位持有、切换进未绑定线程），说明审计不是空转。
 
 **失败排查**：若 mutants 显示 `SURVIVED`，多半是 shell 干扰；脚本已改用
 `spawnSync` 直接调用。若显示 `REJECTED (good, 0 errors)` 且 baseline NO，
@@ -74,14 +77,16 @@
 
 **命令**：`node verification/run.js --rq RQ3`
 
-**期望**：`5/5` fault 定理、`3/3` 独立来源标签（Zephyr / ThreadX / Tock）。
+**期望**：`9/9` fault 定理、`3/3` 独立来源标签（Zephyr / ThreadX / Tock）。
 
 **人工核查**：
 
-1. 打开 `src/PACT/Faults.lean`，逐条阅读 5 个定理：每条证明“错误的守卫接受了
-   某个输入，而正确的 PACT 规则拒绝同一输入，且后继违反不变式”。
-2. 对照文档 `docs/refinement_slice_results.md` 的 fault-shape 表，确认三个来源
-   是公开报告且 root cause 是保护/所有权/资源状态上的错误守卫。
+1. 打开 `src/PACT/Faults.lean`，逐条阅读 9 个定理。前 5 条对应
+   inverted access / forged ownership / non-free mapping；新增 4 条对应
+   `CVE-2026-9771`（准入缺少对象校验）、`CVE-2026-94192`（已回收线程仍可调度）、
+   `CVE-2026-95108`（删除线程未回收内核栈），以及 PACT 回收清除绑定的结论。
+2. 对照文档 `docs/refinement_slice_results.md` 的 fault-shape 表，确认六个来源
+   都是公开报告且 root cause 是保护/所有权/资源状态上的错误守卫。
 3. 检查论文没有声称 PACT 发现了这些漏洞，也没有声称 vendor kernel 的性质被证明。
 
 **判定**：定理数、来源标签数吻合，且文档表述保持负控口径。
@@ -90,22 +95,27 @@
 
 **命令**：`node verification/run.js --rq RQ4`
 
-**期望**：`8/8` MiniC 精化引理、`3/3` 宿主内核源码锚点。
+**期望**：`14/14` MiniC 精化引理、`3/3` 宿主内核源码锚点。
 
 **人工核查**：
 
-1. 打开 `src/PACT/MiniC.lean`，定位 8 条定理：
+1. 打开 `src/PACT/MiniC.lean`，定位 14 条定理：原有 8 条
    `csend_step_simulates`、`csend_reject_no_successor`、`cmap_step_simulates`、
    `cmap_reject_no_successor`、`cdestroy_step_simulates`、`cdestroy_reclaims`、
-   `csend_trace_lifts`、`mixed_trace_lifts`。
+   `csend_trace_lifts`、`mixed_trace_lifts`；新增 6 条
+   `cadmit_step_simulates`、`cadmit_reject_no_successor`、
+   `cswitch_step_simulates`、`cswitch_reject_no_successor`、
+   `csyscallEnter_step_simulates`、`csyscallEnter_reject_no_successor`。
+   六条隔离关注点全部有 MiniC 层前向模拟，`mixed_trace_lifts` 已扩为六路归纳。
 2. 对照论文 §VI-C 与 `manuscript.tex` 中的源码锚点：
    `cpukit/libenhance/kernel/rtems_syscall.c`、
    `cpukit/libenhance/space/rtems_mmspace.c`、
    `cpukit/libenhance/classic/rtemsenhanceexit.c`；确认每个投影都有可识别的 C 表达式。
-3. 检查边界：只 discharge 3/6 隔离关注点；其余 11 类事件、弱内存和 DMA 仍留在
-   条件精化义务中。
+3. 检查边界：6/6 隔离关注点均有 discharged 切片，但 14 类事件中其余 8 类
+   （spawn/stop/allocate/release/unmap/receive/recycle/syscallReturn）仍只有抽象规则
+   与源码映射；弱内存、DMA、调度器 run queue 与完整 C/汇编实现仍不在范围内。
 
-**判定**：引理与锚点齐全，且没有把“三条切片”表述为“已验证内核”。
+**判定**：引理与锚点齐全，且没有把“六条切片”表述为“已验证内核”。
 
 ## 5. RQ5 — 检查成本与增量性
 
@@ -113,7 +123,8 @@
 
 **期望**：输出 cold / hot / slice / audit 四种模式的中位耗时与样本；脚本不做
 pass/fail 判定，因为时间依赖机器与负载。`config.json` 中的
-`expectedTimingsMs` 只是论文 10.90s / 634ms / 2.31s / 4.09s 的参考值。
+`expectedTimingsMs` 是 2026-12-08 本机实测 11155ms / 473ms / 2175ms / 5057ms
+的参考值，论文中的实际测量数字以正文为准。
 
 **人工核查**：
 

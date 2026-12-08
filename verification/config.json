@@ -11,16 +11,16 @@
     "manuscript": "../manuscript.tex"
   },
   "expect": {
-    "declarations": 332,
+    "declarations": 349,
     "eventConstructors": 14,
     "architectureInstances": 3,
     "wellFormedFields": 2,
     "paperInvariants": 6,
-    "miniCLemmas": 8,
-    "faultTheorems": 5,
-    "boundedTraces": 2801,
-    "mutants": 8,
-    "mutantsRejected": 8
+    "miniCLemmas": 14,
+    "faultTheorems": 9,
+    "boundedTraces": 3060,
+    "mutants": 14,
+    "mutantsRejected": 14
   },
   "rq": {
     "RQ1": {
@@ -37,10 +37,10 @@
       "title": "Non-vacuous machine checking",
       "question": "Are the preservation results machine-checked, and do the guards exclude the states they claim to exclude?",
       "artefacts": [
-        "332 theorem/lemma declarations checked by Lean 4.3",
+        "349 theorem/lemma declarations checked by Lean 4.3",
         "zero sorry/axiom/admitted in the default build path",
-        "scripts/mutation_test.js: eight mutants",
-        "src/PACT/Explore.lean: 2801 bounded traces"
+        "scripts/mutation_test.js: fourteen mutants",
+        "src/PACT/Explore.lean: 3060 bounded traces (2801 transfer/map/destroy plus 259 control-path)"
       ],
       "checks": ["declarations", "forbiddenTokens", "lakeBuild", "mutants", "boundedAudit"]
     },
@@ -48,8 +48,8 @@
       "title": "External validity of the guards",
       "question": "Do the guards correspond to isolation faults with a provenance independent of this development?",
       "artefacts": [
-        "src/PACT/Faults.lean: five negative-control theorems",
-        "three publicly documented fault shapes with independent provenance"
+        "src/PACT/Faults.lean: nine negative-control theorems",
+        "six publicly documented fault shapes (CVE-2026-9771, CVE-2026-12631, CVE-2026-94192, CVE-2026-95108 and the two earlier shapes)"
       ],
       "checks": ["faultTheorems", "faultProvenance"]
     },
@@ -57,7 +57,7 @@
       "title": "Implementation inheritance",
       "question": "Can an abstract contract be inherited by executable code on an isolation-critical path, and is that code anchored in a real kernel?",
       "artefacts": [
-        "src/PACT/MiniC.lean: eight refinement lemmas",
+        "src/PACT/MiniC.lean: fourteen refinement lemmas covering six of six isolation concerns",
         "manuscript.tex: source anchors in the host extension layer"
       ],
       "checks": ["miniCLemmas", "sourceAnchors"]
@@ -75,10 +75,10 @@
     }
   },
   "expectedTimingsMs": {
-    "cold": 10900,
-    "hot": 634,
-    "slice": 2310,
-    "audit": 4090
+    "cold": 11155,
+    "hot": 473,
+    "slice": 2175,
+    "audit": 5057
   },
   "sourceAnchors": [
     "cpukit/libenhance/kernel/rtems_syscall.c",

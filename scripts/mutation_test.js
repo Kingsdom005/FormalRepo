@@ -31,14 +31,14 @@ const mutants = [
   {
     name: 'M4-drop-map-active-guard',
     // Drop the domain-active conjunct from CMapGuard.
-    from: 'def CMapGuard (c : CState) (domain : DomainId) (page : PageId) : Prop :=\n  c.active domain = true ∧ c.pages page = .free',
+    from: 'def CMapGuard (c : CState) (domain : DomainId) (page : PageId) : Prop :=\n  isActive (c.domains domain) = true ∧ c.pages page = .free',
     to: 'def CMapGuard (c : CState) (domain : DomainId) (page : PageId) : Prop :=\n  c.pages page = .free',
   },
   {
     name: 'M5-map-occupied-page',
     // Let mapping accept a page that is not free.
-    from: 'def CMapGuard (c : CState) (domain : DomainId) (page : PageId) : Prop :=\n  c.active domain = true ∧ c.pages page = .free',
-    to: 'def CMapGuard (c : CState) (domain : DomainId) (page : PageId) : Prop :=\n  c.active domain = true',
+    from: 'def CMapGuard (c : CState) (domain : DomainId) (page : PageId) : Prop :=\n  isActive (c.domains domain) = true ∧ c.pages page = .free',
+    to: 'def CMapGuard (c : CState) (domain : DomainId) (page : PageId) : Prop :=\n  isActive (c.domains domain) = true',
   },
   {
     name: 'M6-correspondence-drops-pages',
@@ -57,6 +57,37 @@ const mutants = [
     // Destruction must clear slots owned by the domain.
     from: '    hdr := fun slot => clearDomainSlot domain (c.hdr slot)',
     to: '    hdr := c.hdr',
+  },
+  {
+    name: 'M9-admit-non-absent',
+    // Admission must refuse an active or dead domain.
+    from: '  | _ => (c, false)\n\ntheorem cadmit_step_simulates',
+    to: '  | _ => ({ c with domains := update c.domains domain .dead }, true)\n\ntheorem cadmit_step_simulates',
+  },
+  {
+    name: 'M10-switch-drop-binding-guard',
+    from: 'def CSwitchGuard (c : CState) (thread : ThreadId) (domain : DomainId) : Prop :=\n  c.threads thread = some domain ∧ isActive (c.domains domain) = true',
+    to: 'def CSwitchGuard (c : CState) (thread : ThreadId) (domain : DomainId) : Prop :=\n  True',
+  },
+  {
+    name: 'M11-switch-drop-active-guard',
+    from: 'def CSwitchGuard (c : CState) (thread : ThreadId) (domain : DomainId) : Prop :=\n  c.threads thread = some domain ∧ isActive (c.domains domain) = true',
+    to: 'def CSwitchGuard (c : CState) (thread : ThreadId) (domain : DomainId) : Prop :=\n  c.threads thread = some domain',
+  },
+  {
+    name: 'M12-syscall-enter-from-kernel',
+    from: '  | .kernel => (c, false)\n\ntheorem csyscallEnter_step_simulates',
+    to: '  | .kernel => ({ c with ctx := .kernel }, true)\n\ntheorem csyscallEnter_step_simulates',
+  },
+  {
+    name: 'M13-correspondence-drops-domains',
+    from: '  c.domains = s.domains ∧\n  c.ctx = s.context',
+    to: '  c.ctx = s.context',
+  },
+  {
+    name: 'M14-destroy-keeps-context',
+    from: '    ctx := clearDomainContext c.ctx domain }',
+    to: '    ctx := c.ctx }',
   },
 ];
 

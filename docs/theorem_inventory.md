@@ -25,12 +25,13 @@
 | Footprint | `map_frames_other_page` | 页面局部框架 | checked |
 | Footprint | `send_frames_other_slot` | 槽位局部框架 | checked |
 | Footprint | `allocate_component_noninterference` | 跨组件局部非干扰 | checked |
+| Footprint | `admit_frames_other_domain`、`switch_frames_other_components`、`syscallEnter_frames_other_components`、`destroy_frames_other_credit` | 准入/切换/陷入/回收框架性质 | checked |
 | NonInterference | `traceNI_cons`、`traceNI_head`、`traceNI_tail` | 轨迹级非干扰 | checked |
 | KernelRefine | `R_K_abstractOf`、`ksend_step_simulates`、`kdestroy_step_simulates` | 具体层前向模拟 | checked |
-| Arch | `userAccess_arch_independent`、`sendGuard_arch_independent` | 架构解耦 | checked |
-| MiniC | `csend_step_simulates`、`cmap_step_simulates`、`cdestroy_step_simulates` | 三条精化路径 | checked |
-| MiniC | `csend_trace_lifts`、`mixed_trace_lifts` | 有限轨迹提升 | checked |
-| Faults | `inverted_accepts_kernel_page`、`forged_owner_rejected` | 公开故障形态负控 | checked |
-| Explore | `stepAgreement` 有界穷举 | 2801 条轨迹差分审计 | checked |
+| Arch | `userAccess_arch_independent`、`sendGuard_arch_independent`、`control_path_arch_independent`、`context_switch_distinct_three_arch` | 架构解耦、三 ISA 上下文可区分 | checked |
+| MiniC | `csend_step_simulates`、`cmap_step_simulates`、`cdestroy_step_simulates`、`cadmit_step_simulates`、`cswitch_step_simulates`、`csyscallEnter_step_simulates` 及五条拒绝对应定理 | 六条精化路径 | checked |
+| MiniC | `cdestroy_reclaims`、`csend_trace_lifts`、`mixed_trace_lifts` | 回收完备性与六路轨迹提升 | checked |
+| Faults | `inverted_accepts_kernel_page`、`forged_owner_rejected`、`forged_admission_rejected`、`dangling_thread_switch_rejected`、`incomplete_reclaim_breaks_threadsActive`、`pact_destroy_clears_binding` | 六类公开故障形态负控 | checked |
+| Explore | `stepAgreement` 有界穷举 | 3060 条轨迹差分审计（两组字母表） | checked |
 
 构建成功才可将状态标记为 `checked`。仓库不声称任何 C/汇编实现已经完成全程序精化。
