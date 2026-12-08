@@ -1,5 +1,5 @@
-import LARTS.Machine
-import LARTS.Core
+import PACT.Machine
+import PACT.Core
 
 /-!
 # Heap: a bounded block allocator with an explicit free list
@@ -21,7 +21,7 @@ The target toolchain is the minimal Lean 4.3 environment, so proofs use only
 `simp`, `rw`, function extensionality and induction over lists.
 -/
 
-namespace LARTS
+namespace PACT
 
 abbrev BlockId := Nat
 
@@ -346,4 +346,4 @@ theorem heapAlloc_twice_distinct (h : Heap) (owner : DomainId) (size : Nat)
       (a₂.1).blocks b₂ = .allocated owner size := by
   simp [heapAlloc, hne, hlist]
 
-end LARTS
+end PACT

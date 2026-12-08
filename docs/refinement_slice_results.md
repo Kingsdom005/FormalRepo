@@ -1,6 +1,6 @@
 # MiniC refinement slice — measured results
 
-All numbers below were measured on the checked Lean development in `src/LARTS/MiniC.lean`.
+All numbers below were measured on the checked Lean development in `src/PACT/MiniC.lean`.
 Environment: Lean 4.3.0 (commit 8e5cf6466061), Linux shell on Windows host,
 13th Gen Intel(R) Core(TM) i9-13900HX.  Build tool: Lake 5.0.0.
 
@@ -17,7 +17,7 @@ Environment: Lean 4.3.0 (commit 8e5cf6466061), Linux shell on Windows host,
 | `csend_trace_lifts` | finite send-only traces lift to well-formed abstract traces | 284 |
 | `mixed_trace_lifts` | finite mixed send/map/destroy traces lift to well-formed abstract traces | 347 |
 
-File length: `wc -l src/LARTS/MiniC.lean` = 491 lines (was 230 for the BCT-only slice).
+File length: `src/PACT/MiniC.lean` = 479 lines (was 230 for the BCT-only slice).
 The extension adds `pages` and `threads` to `CState`, two guarded `mapPrivate`
 lemmas, two destruction lemmas, and a mixed-trace lifting theorem.  All original
 BCT lemma names and statements are preserved.
@@ -27,8 +27,8 @@ Theorem count: Lean core grew from 23 to 26 theorems (three added here), then to
 lemmas, and finally to **332** after the integrated-kernel extension.
 `grep -rn "sorry\|axiom\|admitted" src/` returns no matches.
 
-Lean total: **4092 lines** across `lakefile.lean`, `src/LARTS.lean` and
-`src/LARTS/*.lean`, in 17 modules after adding the bounded exhaustive audit.
+Lean total: **4055 lines** across `lakefile.lean`, `src/PACT.lean` and
+`src/PACT/*.lean`, in 17 Lean modules after adding the bounded exhaustive audit.
 
 ## Integrated kernel extension
 
@@ -47,11 +47,11 @@ subsystem models that together realise the abstract state:
 | `Arch.lean` | ARMv7 / AArch64 / LoongArch64 parameters and the architecture-decoupling theorem | 222 |
 | `NonInterference.lean` | trace-level non-interference and observation projections | 139 |
 
-These modules are imported by `src/LARTS.lean`; `lake build` checks all of them
+These modules are imported by `src/PACT.lean`; `lake build` checks all of them
 with no `sorry`, `axiom` or `admitted`.  The extension is a genuine, integrated
 concrete realisation of the abstract contract, not duplicated declarations.
 
-## Fault-shape negatives (`src/LARTS/Faults.lean`)
+## Fault-shape negatives (`src/PACT/Faults.lean`)
 
 Machine-checked negative controls against three publicly reported isolation
 fault shapes.  No vendor kernel is modelled: each theorem abstracts one
@@ -74,7 +74,7 @@ File length: 74 lines, 5 theorems.  Full `lake build` passes with these included
 |---|---|---|
 | Full project, cold (`lake clean` then `lake build`) | 10904, 10894, 10905 | ~10.90 s |
 | Full project, hot (`lake build`, up to date) | 638, 630, 639, 645, 630 | ~634 ms |
-| `MiniC.lean` alone (dependencies cached, 491-line slice) | 2293, 2310, 2329 | ~2.31 s |
+| `MiniC.lean` alone (dependencies cached, 479-line slice) | 2293, 2310, 2329 | ~2.31 s |
 
 The cold build grew from ~7.19 s to ~10.90 s after the integrated-kernel
 extension and the bounded exhaustive audit, reflecting the larger checked
@@ -116,7 +116,7 @@ the second component of `cstep` (or `stepC` for mixed traces).
 
 These are reproducible via `lake build` (the `#eval` lines print on stdout).
 
-## Bounded exhaustive differential audit (`src/LARTS/Explore.lean`)
+## Bounded exhaustive differential audit (`src/PACT/Explore.lean`)
 
 The five replay traces above are illustrative.  To remove reliance on hand-picked
 traces, `Explore.lean` enumerates **all** action sequences over a finite alphabet
@@ -137,7 +137,7 @@ it is a differential check of the two definitions, not an added soundness source
 Total 2801 traces, zero disagreements.  A negative control that breaks `R_C`
 in the initial concrete state is rejected at step zero (`stepAgreement = false`),
 so the audit is not vacuous.  Running the audit alone takes 4.09 s; it is part of
-`lake build` through `src/LARTS.lean`.
+`lake build` through `src/PACT.lean`.
 
 ## Scope boundary
 

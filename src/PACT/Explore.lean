@@ -1,4 +1,4 @@
-import LARTS.MiniC
+import PACT.MiniC
 
 /-!
 # Explore: bounded exhaustive differential audit
@@ -20,7 +20,7 @@ differential test between the two executable definitions, not a new source of
 soundness; its results are reported as experimental evidence only.
 -/
 
-namespace LARTS
+namespace PACT
 
 /-! A finite alphabet over two domains, three slots and two pages: small
     enough to enumerate, rich enough to exercise send, map and destroy with
@@ -152,4 +152,4 @@ def auditBrokenInitial : CState :=
 
 #eval stepAgreement auditBrokenInitial auditAbstract (CAction.send 10 1 2)
 
-end LARTS
+end PACT

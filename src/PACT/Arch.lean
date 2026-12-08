@@ -1,6 +1,6 @@
-import LARTS.Paging
-import LARTS.Semantics
-import LARTS.Core
+import PACT.Paging
+import PACT.Semantics
+import PACT.Core
 
 /-!
 # Arch: architecture parameters and the decoupling theorem
@@ -18,7 +18,7 @@ architecture-decoupled: architecture-specific facts are confined to this
 module, and the protection theorems quantify over any `ArchParams`.
 -/
 
-namespace LARTS
+namespace PACT
 
 ---------------------------------------------------------------------------
 -- Architecture parameter record
@@ -219,4 +219,4 @@ theorem ptWellFormed_arch_free (pt : PageTable) (isActive : DomainId -> Bool)
     (h : PageTableWellFormed pt isActive) (arch : ArchParams) :
     PageTableWellFormed pt isActive := h
 
-end LARTS
+end PACT

@@ -2,10 +2,10 @@
 // Each mutant breaks one guard or one correspondence field; the lemmas must
 // reject it. Usage: node scripts/mutation_test.js
 const fs = require('fs');
-const { execSync } = require('child_process');
+const { spawnSync } = require('child_process');
 
-const SRC = 'src/LARTS/MiniC.lean';
-const TMP = 'src/LARTS/_Mutant.lean';
+const SRC = 'src/PACT/MiniC.lean';
+const TMP = 'src/PACT/_Mutant.lean';
 const original = fs.readFileSync(SRC, 'utf8');
 
 // The abstract guard lives in Semantics.lean; to mutate only the MiniC side we
@@ -63,10 +63,15 @@ const mutants = [
 function compile(text) {
   fs.writeFileSync(TMP, text);
   try {
-    execSync(`lake env lean -R src ${TMP}`, { stdio: 'pipe' });
-    return { ok: true, out: '' };
+    // Spawn directly: no cmd.exe, so this also works in a minimal Windows
+    // environment where the inherited environment block would exceed 32 KB.
+    const result = spawnSync('lake', ['env', 'lean', '-R', 'src', TMP], {
+      encoding: 'utf8',
+    });
+    const out = (result.stdout || '') + (result.stderr || '');
+    return { ok: result.status === 0, out };
   } catch (e) {
-    return { ok: false, out: (e.stdout || '').toString() + (e.stderr || '').toString() };
+    return { ok: false, out: String(e) };
   } finally {
     if (fs.existsSync(TMP)) fs.unlinkSync(TMP);
   }

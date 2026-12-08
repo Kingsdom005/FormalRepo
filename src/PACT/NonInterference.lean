@@ -1,11 +1,11 @@
-import LARTS.Footprint
-import LARTS.Safety
-import LARTS.Core
+import PACT.Footprint
+import PACT.Safety
+import PACT.Core
 
 /-!
 # NonInterference: trace-level frame properties over event footprints
 
-This module lifts the single-event frame theorems of `LARTS.Footprint` to
+This module lifts the single-event frame theorems of `PACT.Footprint` to
 finite traces.  A domain observation function selects the part of the state a
 domain may observe; an event is non-interfering with an observer when it does
 not write any component the observer depends on.  The central theorem shows
@@ -19,7 +19,7 @@ All proofs use only `simp`, `rw` and induction, matching the minimal Lean 4.3
 toolchain.
 -/
 
-namespace LARTS
+namespace PACT
 
 ---------------------------------------------------------------------------
 -- Observation functions
@@ -141,4 +141,4 @@ theorem observation_slots_of_run_eq (s s' : State) (d : DomainId)
   intro sl
   simp [observeDomain, hslots]
 
-end LARTS
+end PACT

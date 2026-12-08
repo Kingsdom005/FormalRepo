@@ -1,10 +1,10 @@
-import LARTS.Safety
+import PACT.Safety
 
 /-!
 # Event footprints and frame properties
 
 This module gives a conservative, state-independent write footprint for every
-UEM event.  The resulting frame theorems state that an event cannot alter a
+PACT event.  The resulting frame theorems state that an event cannot alter a
 component outside its declared footprint.  They are deliberately phrased over
 `Outcome.nextState`, so they cover accepted and rejected executions uniformly.
 
@@ -14,30 +14,12 @@ This makes the theorem suitable as a stable interface for later refinement and
 noninterference proofs without depending on implementation-specific scans.
 -/
 
-namespace LARTS
+namespace PACT
 
 def WritesDomain (event : Event) (observed : DomainId) : Prop :=
   match event with
   | .admit domain _ | .allocate domain _ | .release domain _ | .destroy domain =>
       domain = observed
-  | _ => False
-
-def WritesThread (event : Event) (observed : ThreadId) : Prop :=
-  match event with
-  | .spawn _ thread | .stop thread => thread = observed
-  | .destroy _ => True
-  | _ => False
-
-def WritesPage (event : Event) (observed : PageId) : Prop :=
-  match event with
-  | .mapPrivate _ page | .unmapPrivate _ page => page = observed
-  | .destroy _ => True
-  | _ => False
-
-def WritesSlot (event : Event) (observed : SlotId) : Prop :=
-  match event with
-  | .send slot _ _ | .receive slot _ _ | .recycle slot _ => slot = observed
-  | .destroy _ => True
   | _ => False
 
 def WritesContext : Event -> Prop
@@ -105,4 +87,4 @@ theorem allocate_component_noninterference {s s' : State}
         exact ⟨rfl, rfl, rfl, rfl⟩
       · contradiction
 
-end LARTS
+end PACT

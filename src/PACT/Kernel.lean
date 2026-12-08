@@ -1,7 +1,7 @@
-import LARTS.Interrupts
-import LARTS.Heap
-import LARTS.MiniC
-import LARTS.Core
+import PACT.Interrupts
+import PACT.Heap
+import PACT.MiniC
+import PACT.Core
 
 /-!
 # Kernel: an integrated concrete kernel state and step function
@@ -22,7 +22,7 @@ All proofs use only `simp`, `rw`, function extensionality and case analysis,
 matching the minimal Lean 4.3 toolchain.
 -/
 
-namespace LARTS
+namespace PACT
 
 ---------------------------------------------------------------------------
 -- Integrated kernel state
@@ -211,4 +211,4 @@ def kstep (k : KernelState) : KAction -> KOutcome
         credit := update k.credit domain 0
         context := clearDomainContext k.context domain }
 
-end LARTS
+end PACT

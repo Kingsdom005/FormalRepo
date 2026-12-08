@@ -1,5 +1,5 @@
-import LARTS.Scheduler
-import LARTS.Core
+import PACT.Scheduler
+import PACT.Core
 
 /-!
 # Interrupts: vectors, masking and critical sections
@@ -16,7 +16,7 @@ all non-mask state, and that a masked interrupt has no accepted delivery.
 All proofs use only `simp`, `rw` and function extensionality.
 -/
 
-namespace LARTS
+namespace PACT
 
 abbrev IrqId := Nat
 
@@ -341,4 +341,4 @@ theorem criticalSection_ends_unmasked (s : InterruptState)
     (criticalSection s f).maskAll = false := by
   rfl
 
-end LARTS
+end PACT

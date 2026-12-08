@@ -1,4 +1,4 @@
-import LARTS.Semantics
+import PACT.Semantics
 
 /-!
 # Safety properties and trace induction
@@ -6,10 +6,10 @@ import LARTS.Semantics
 `WellFormed` contains the cross-component obligations that cannot be enforced
 by a single algebraic data type.  The central theorem proves that every
 accepted executable transition preserves them.  Local ownership and budget
-properties are theorems of the typed representation in `LARTS.Core`.
+properties are theorems of the typed representation in `PACT.Core`.
 -/
 
-namespace LARTS
+namespace PACT
 
 def ThreadsActive (s : State) : Prop :=
   ∀ thread domain,
@@ -349,4 +349,4 @@ theorem all_reachable_states_wellFormed (events : List Event) :
     WellFormed (run State.initial events) :=
   run_preserves_wellFormed events State.initial initial_wellFormed
 
-end LARTS
+end PACT

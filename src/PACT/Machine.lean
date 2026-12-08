@@ -1,4 +1,4 @@
-import LARTS.Core
+import PACT.Core
 
 /-!
 # Machine: executable word-level machine primitives
@@ -16,7 +16,7 @@ encoded in algebraic data types, and the remaining properties are proved by
 `simp`, function extensionality and induction.
 -/
 
-namespace LARTS
+namespace PACT
 
 abbrev RegId := Nat
 abbrev Word := Nat
@@ -365,4 +365,4 @@ theorem storeWords_preserves_valid (m : Memory) (base : Addr) (ws : List Word) :
       simp [storeWords]
       exact ih (store m base w) (base + 1)
 
-end LARTS
+end PACT

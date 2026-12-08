@@ -8,11 +8,5 @@ fixN.py
 .lake/
 build/
 
-# Local proof-assistant runtimes and Coq build products
-.tools/
-*.vo
-*.vos
-*.vok
-*.glob
-.lia.cache
-.*.aux
+# 变异测试临时文件
+src/PACT/_Mutant.lean

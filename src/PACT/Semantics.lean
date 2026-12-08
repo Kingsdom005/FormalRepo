@@ -1,15 +1,14 @@
-import LARTS.Core
+import PACT.Core
 
 /-!
 # Executable small-step semantics
 
 Rejected events are observationally explicit and leave the state unchanged.
-Accepted events perform one atomic UEM transition.  This matches the thesis
-boundary: the model specifies protection-relevant kernel effects rather than
-individual instructions.
+Accepted events perform one atomic PACT transition.  The model specifies
+protection-relevant kernel effects rather than individual instructions.
 -/
 
-namespace LARTS
+namespace PACT
 
 /-! Bounded channel transfer parameters: one slot consumes one unit of transfer
 credit and the receiving channel queue has a fixed capacity. -/
@@ -181,4 +180,4 @@ def run : State -> List Event -> State
   | state, [] => state
   | state, event :: rest => run ((exec state event).nextState state) rest
 
-end LARTS
+end PACT

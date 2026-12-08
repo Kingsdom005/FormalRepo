@@ -1,9 +1,9 @@
-import LARTS.Kernel
+import PACT.Kernel
 
 /-!
 # KernelRefine: abstraction relation and forward simulation
 
-This module connects the integrated concrete kernel of `LARTS.Kernel` to the
+This module connects the integrated concrete kernel of `PACT.Kernel` to the
 abstract state of the semantic core.  The correspondence `R_K` projects the
 fields the abstract model observes; memory, heap, page table, scheduler and
 interrupt state are implementation detail outside the contract.  For each
@@ -14,7 +14,7 @@ All proofs use only `simp`, `rw`, function extensionality and induction,
 matching the minimal Lean 4.3 toolchain.
 -/
 
-namespace LARTS
+namespace PACT
 
 ---------------------------------------------------------------------------
 -- The abstraction relation
@@ -254,4 +254,4 @@ theorem R_K_destroy_reclaims_slots {k : KernelState} {domain : DomainId} (slot :
     ¬ slotMentions (clearDomainSlot domain (k.slots slot)) domain := by
   exact destroy_reclaims_slots (abstractOf k) domain slot
 
-end LARTS
+end PACT

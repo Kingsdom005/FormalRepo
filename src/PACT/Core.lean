@@ -1,7 +1,7 @@
 import Lean
 
 /-!
-# LARTS UEM: typed state space
+# PACT: typed state space
 
 This module represents the three protection boundaries used in the thesis:
 execution domains, private pages, and deterministic communication slots.
@@ -12,11 +12,11 @@ Several local invariants are made unrepresentable by algebraic data types:
 * a channel slot has exactly one ownership constructor;
 * a dead domain carries no budget object.
 
-Cross-component invariants are stated in `LARTS.Safety` and proved preserved
+Cross-component invariants are stated in `PACT.Safety` and proved preserved
 by the executable transition function.
 -/
 
-namespace LARTS
+namespace PACT
 
 abbrev DomainId := Nat
 abbrev ThreadId := Nat
@@ -87,10 +87,6 @@ def update [DecidableEq alpha] (f : alpha -> beta) (key : alpha) (value : beta) 
     update f key value other = f other := by
   simp [update, hne]
 
-def domainActive (s : State) (domain : DomainId) : Prop :=
-  exists limit reserved used hrl hur,
-    s.domains domain = .active limit reserved used hrl hur
-
 def pageBelongsTo (owner : PageOwner) (domain : DomainId) : Prop :=
   match owner with
   | .privatePage ownerDomain => ownerDomain = domain
@@ -126,4 +122,4 @@ theorem budget_bounds_of_active {s : State} {domain limit reserved used : Nat}
     used <= reserved /\ reserved <= limit := by
   exact And.intro hur hrl
 
-end LARTS
+end PACT

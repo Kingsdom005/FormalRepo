@@ -1,4 +1,4 @@
-import LARTS.Safety
+import PACT.Safety
 
 /-!
 # Fault-shape negatives from public isolation incidents
@@ -17,7 +17,7 @@ The three shapes are:
 * mapping a non-free page (isolation faults found while verifying Tock).
 -/
 
-namespace LARTS
+namespace PACT
 
 /-! ## Fault 1: inverted syscall permission check.
 
@@ -71,4 +71,4 @@ theorem foreign_page_map_rejected {s : State} {domain owner : DomainId} {page : 
   apply nonfree_map_rejected
   simp [hpage]
 
-end LARTS
+end PACT

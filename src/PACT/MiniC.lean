@@ -1,4 +1,4 @@
-import LARTS.Safety
+import PACT.Safety
 
 /-!
 # MiniC: a discharged refinement slice for bounded channel transfer
@@ -19,7 +19,7 @@ and to reclaim every object owned by the domain.  Finite mixed MiniC traces
 lift to well-formed abstract traces.
 -/
 
-namespace LARTS
+namespace PACT
 
 structure CState where
   hdr : SlotId -> SlotOwner
@@ -425,18 +425,6 @@ theorem mixed_trace_lifts {c : CState} {s : State}
    Executable trace replay (evidence for selected-trace consistency)
    -------------------------------------------------------------------------- -/
 
-def mkPair (d sender receiver : DomainId) (l : SlotId) (cr : Nat) : CState × State :=
-  let active : DomainState := .active 8 8 0 (Nat.le_refl 8) (Nat.zero_le 8)
-  let s : State := { State.initial with
-    domains := fun x => if x = d || x = sender || x = receiver then active else .absent,
-    slots := fun x => if x = l then .held sender else .free,
-    credit := fun x => if x = sender then cr else 0 }
-  let c : CState := { CState.initial with
-    hdr := fun x => if x = l then .held sender else .free,
-    active := fun x => if x = d || x = sender || x = receiver then true else false,
-    budget := fun x => if x = sender then cr else 0 }
-  (c, s)
-
 /-! Flag sequence produced by replaying a trace on the concrete machine. -/
 def replayFlags (c : CState) : Trace -> List Bool
   | [] => []
@@ -488,4 +476,4 @@ def replayMixedFlags (c : CState) : CTrace -> List Bool
 #eval let (c, _s) := mkScenario 1 2 [10] 8 4
       replayMixedFlags c [CAction.send 10 1 2, CAction.destroy 1]
 
-end LARTS
+end PACT

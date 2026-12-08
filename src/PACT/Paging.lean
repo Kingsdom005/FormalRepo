@@ -1,5 +1,5 @@
-import LARTS.Machine
-import LARTS.Core
+import PACT.Machine
+import PACT.Core
 
 /-!
 # Paging: page tables, permissions and address-space isolation
@@ -20,7 +20,7 @@ All proofs use only `simp`, `rw`, function extensionality and case analysis,
 matching the minimal Lean 4.3 environment.
 -/
 
-namespace LARTS
+namespace PACT
 
 ---------------------------------------------------------------------------
 -- Page table entries
@@ -358,4 +358,4 @@ theorem userMayAccess_frames_other_page (pt : PageTable) (p other : PageId)
     userMayAccess (ptMap pt p m d) d other = userMayAccess pt d other := by
   simp [userMayAccess, ptLookup, ptMap, hne]
 
-end LARTS
+end PACT

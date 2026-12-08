@@ -1,5 +1,5 @@
-import LARTS.Paging
-import LARTS.Core
+import PACT.Paging
+import PACT.Core
 
 /-!
 # Scheduler: run queues, priority selection and time slices
@@ -17,7 +17,7 @@ is always positive for a queued thread.  All proofs use `simp`, `rw` and
 induction over lists, matching the minimal Lean 4.3 toolchain.
 -/
 
-namespace LARTS
+namespace PACT
 
 ---------------------------------------------------------------------------
 -- Thread states and priority
@@ -288,4 +288,4 @@ theorem tick_preserves_wellFormed (s : Scheduler) (hwf : SchedulerWellFormed s)
   · intro q hrun
     exact hwf.2 q hrun
 
-end LARTS
+end PACT
