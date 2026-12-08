@@ -21,6 +21,7 @@ import PACT.CSubset
 import PACT.Inheritance
 import PACT.FailureWitness
 import PACT.PortCost
+import PACT.ArchSemantics
 import PACT.Scenario
 
 /-!

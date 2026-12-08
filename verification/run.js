@@ -98,6 +98,7 @@ function staticChecks() {
   const nonInterference = read(path.join(CONFIG.paths.source, 'NonInterference.lean'));
   const failureWitness = read(path.join(CONFIG.paths.source, 'FailureWitness.lean'));
   const portCost = read(path.join(CONFIG.paths.source, 'PortCost.lean'));
+  const archSemantics = read(path.join(CONFIG.paths.source, 'ArchSemantics.lean'));
 
   const declarations = countMatches(all, /^(?:theorem|lemma)\s+/gm);
   const eventConstructors = countMatches(
@@ -162,6 +163,14 @@ function staticChecks() {
       /^theorem\s+(?:simulation_premise_contains_budget|lift_premise_fields|budget_field_not_derivable_from_others|low_credit_rejects_send|low_credit_rejects_abstract|dropped_credit_field_is_observable|single_step_failure_witness)\b/gm),
     portCostTheorems: countMatches(portCost,
       /^theorem\s+(?:port_decode_faithful|port_decoding_independent|port_protection_stable|port_inherits_trace|port_trace_replay|three_ports_replay|no_port_for_collapsed_arch)\b/gm),
+    // Architecture solidification: real ISA encodings and the 7-component interface
+    archSemanticsFields: countMatches(
+      block(archSemantics, 'structure ArchSemantics where', '\n\n/-- ARMv7'),
+      /^\s{2}\w+\s*:/gm),
+    archSemanticsTheorems: countMatches(archSemantics,
+      /^theorem\s+(?:three_semantics_\w+|semantics_params_\w+|replay_privileges_\w+)\b/gm),
+    realEncodingTheorems: countMatches(arch,
+      /^theorem\s+(?:\w+_mode_encodings|three_mode_encodings_distinct|privilege_ordering_differs)\b/gm),
   };
 }
 
@@ -175,7 +184,10 @@ function verifyRQ1(stats) {
       && stats.architectureInstances === e.architectureInstances
       && stats.paperInvariants === e.paperInvariants
       && stats.archAxiomTheorems === e.archAxiomTheorems
-      && stats.necessityTheorems === e.necessityTheorems,
+      && stats.necessityTheorems === e.necessityTheorems
+      && stats.archSemanticsFields === e.archSemanticsFields
+      && stats.archSemanticsTheorems === e.archSemanticsTheorems
+      && stats.realEncodingTheorems === e.realEncodingTheorems,
     checks: [
       check('event constructors', stats.eventConstructors === e.eventConstructors,
         `${stats.eventConstructors}/${e.eventConstructors}`),
@@ -189,6 +201,12 @@ function verifyRQ1(stats) {
         `${stats.archAxiomTheorems}/${e.archAxiomTheorems}`),
       check('necessity results', stats.necessityTheorems === e.necessityTheorems,
         `${stats.necessityTheorems}/${e.necessityTheorems}`),
+      check('7-component interface fields', stats.archSemanticsFields === e.archSemanticsFields,
+        `${stats.archSemanticsFields}/${e.archSemanticsFields}`),
+      check('architecture semantics theorems', stats.archSemanticsTheorems === e.archSemanticsTheorems,
+        `${stats.archSemanticsTheorems}/${e.archSemanticsTheorems}`),
+      check('real ISA encoding theorems', stats.realEncodingTheorems === e.realEncodingTheorems,
+        `${stats.realEncodingTheorems}/${e.realEncodingTheorems}`),
     ],
   };
 }

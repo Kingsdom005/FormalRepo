@@ -14,7 +14,7 @@
 | RQ1 | 论文 I1--I6 | 6/6 |
 | RQ1 | 泛型架构公理定理 | 11/11 |
 | RQ1 | 必要性结果定理 | 5/5 |
-| RQ2 | theorem/lemma 声明 | 400/400 |
+| RQ2 | theorem/lemma 声明 | 438/438 |
 | RQ2 | `sorry`/`axiom`/`admitted` | 0 found |
 | RQ2 | `lake build` | exit 0 |
 | RQ2 | 变异体拒绝 | 14/14，baseline OK |
@@ -34,10 +34,10 @@
 
 | 模式 | 中位数 | 样本（ms） | `config.json` 参考 |
 |---|---:|---|---:|
-| cold | 16721 ms | 18062, 16721, 16590 | 16721 ms |
-| hot | 530 ms | 547, 529, 530 | 530 ms |
-| slice（MiniC） | 2859 ms | 2859, 2875, 2538 | 2859 ms |
-| audit（Explore） | 5765 ms | 5765 | 5765 ms |
+| cold | 14030 ms | 14030, 13999, 14126 | 14030 ms |
+| hot | 459 ms | 483, 459, 447 | 459 ms |
+| slice（MiniC） | 2382 ms | 2465, 2350, 2382 | 2382 ms |
+| audit（Explore） | 5284 ms | 5284 | 5284 ms |
 
 说明：RQ5 只报告数字，不做 pass/fail 判定。绝对数值受机器负载与测量路径影响；
 相对关系（hot ≪ cold，audit 单独运行更慢）与论文记录一致。
@@ -84,7 +84,7 @@
   （`tampered_send_guard_detected`、`tampered_and_correct_guards_differ`）构造一个删去
   credit 合取的篡改表达式，证明存在具体状态使其求值为真、正确抽取求值为假且抽象 send
   被拒绝：篡改在模型中可观测。
-- 规模从 390 声明 / 5312 行增至 **428 声明 / 6257 行**；`lake build` 全绿，
+- 规模从 390 声明 / 5312 行增至 **438 声明 / 6418 行**；`lake build` 全绿，
   零 `sorry/axiom/admitted`。
 
 ### B 组 CCF-A 理论补强（本批）
@@ -103,7 +103,17 @@
   解码忠实、跨架构一致与主定理的轨迹继承；`port_trace_replay` 证明抽象轨迹在任意两端口上重放一致；
   `no_port_for_collapsed_arch` 说明模式数相等时无法建包。
 - verification 新增四项检查（mainInheritanceTheorems=3、traceNITheorems=4、failureWitnessTheorems=7、
-  portCostTheorems=7），`declarations` 400→428；5/5 PASS。
+  portCostTheorems=7），`declarations` 428→438（含架构语义模块）；5/5 PASS。
+
+### 架构实例做实（本批）
+- `Arch.lean` 把三 ISA 的 mode 编码改为真实值：ARMv7 CPSR.M USR=16/SVC=19、
+  AArch64 CurrentEL.EL 0/1、LoongArch64 CSR.CRMD.PLV PLV3=3/PLV0=0。
+  `privilege_ordering_differs` 机器检查了 LoongArch64 上特权方向反转这一真实差异。
+- 新增 `ArchSemantics.lean`：七分量接口 `ArchSemantics` 以数据形式承载
+  mu_priv/trap/ret/rootop/ctx/perm/tlb，`three_semantics_distinct` 检查三端口确实不同，
+  `replay_privileges_independent` 与 `three_semantics_replay` 证明同一抽象轨迹在
+  三端口上产生相同的特权投影。
+- RQ1 新增三项检查：interface fields=8、semantics theorems=5、real encoding theorems=5。
 
 ## 复核提示
 

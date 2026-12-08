@@ -37,33 +37,37 @@ structure ArchParams where
   walkDepth_pos : 0 < walkDepth
   modes_distinct : userMode ≠ kernelMode
 
+/-- ARMv7-A CPSR M[4:0]: USR (PL0) is 0x10, SVC (PL1) is 0x13. -/
 def armv7 : ArchParams :=
   { pageSize := 4096
     regCount := 16
-    userMode := 0
-    kernelMode := 1
+    userMode := 16
+    kernelMode := 19
     walkDepth := 2
     pageSize_pos := Nat.zero_lt_succ _
     regCount_pos := Nat.zero_lt_succ _
     walkDepth_pos := Nat.zero_lt_succ _
     modes_distinct := by decide }
 
+/-- AArch64 CurrentEL.EL: EL0 (user) is 0, EL1 (kernel) is 1. -/
 def aarch64 : ArchParams :=
   { pageSize := 4096
     regCount := 31
     userMode := 0
-    kernelMode := 5
+    kernelMode := 1
     walkDepth := 4
     pageSize_pos := Nat.zero_lt_succ _
     regCount_pos := Nat.zero_lt_succ _
     walkDepth_pos := Nat.zero_lt_succ _
     modes_distinct := by decide }
 
+/-- LoongArch64 CSR.CRMD.PLV: PLV0 (kernel) is 0, PLV3 (user) is 3.
+    The privilege ordering is reversed with respect to the two ARM ISAs. -/
 def loongarch64 : ArchParams :=
   { pageSize := 16384
     regCount := 32
-    userMode := 0
-    kernelMode := 3
+    userMode := 3
+    kernelMode := 0
     walkDepth := 4
     pageSize_pos := Nat.zero_lt_succ _
     regCount_pos := Nat.zero_lt_succ _
@@ -238,5 +242,43 @@ theorem frameNumber_same_pageSize (a : Nat) (arch₁ arch₂ : ArchParams)
 theorem ptWellFormed_arch_free (pt : PageTable) (isActive : DomainId -> Bool)
     (h : PageTableWellFormed pt isActive) (arch : ArchParams) :
     PageTableWellFormed pt isActive := h
+
+---------------------------------------------------------------------------
+-- Real ISA encodings: facts that are specific to each architecture
+---------------------------------------------------------------------------
+
+/-- ARMv7 uses CPSR M[4:0]; user (USR) is numerically below kernel (SVC). -/
+theorem armv7_mode_encodings :
+    armv7.userMode = 16 ∧ armv7.kernelMode = 19 ∧ armv7.userMode < armv7.kernelMode := by
+  decide
+
+/-- AArch64 uses CurrentEL.EL; the ordering is the same as ARMv7. -/
+theorem aarch64_mode_encodings :
+    aarch64.userMode = 0 ∧ aarch64.kernelMode = 1 ∧ aarch64.userMode < aarch64.kernelMode := by
+  decide
+
+/-- LoongArch64 uses CSR.CRMD.PLV; here kernel (PLV0) is numerically BELOW
+    user (PLV3), so the ordering is reversed with respect to both ARM ISAs. -/
+theorem loongarch64_mode_encodings :
+    loongarch64.userMode = 3 ∧ loongarch64.kernelMode = 0 ∧
+    loongarch64.kernelMode < loongarch64.userMode := by
+  decide
+
+/-- The three real encodings are pairwise distinct, so the architecture
+    parameter is not a cosmetic renaming of one encoding. -/
+theorem three_mode_encodings_distinct :
+    armv7.userMode ≠ aarch64.userMode ∧
+    aarch64.userMode ≠ loongarch64.userMode ∧
+    armv7.kernelMode ≠ aarch64.kernelMode ∧
+    aarch64.kernelMode ≠ loongarch64.kernelMode := by
+  decide
+
+/-- Privilege ordering is a genuine cross-ISA difference: two ISAs map a
+    larger number to kernel, the third maps a smaller number to kernel. -/
+theorem privilege_ordering_differs :
+    (armv7.userMode < armv7.kernelMode ∧ aarch64.userMode < aarch64.kernelMode) ∧
+    loongarch64.kernelMode < loongarch64.userMode := by
+  exact ⟨⟨armv7_mode_encodings.2.2, aarch64_mode_encodings.2.2⟩,
+    loongarch64_mode_encodings.2.2⟩
 
 end PACT

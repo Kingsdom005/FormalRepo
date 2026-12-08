@@ -11,7 +11,7 @@
     "manuscript": "../manuscript.tex"
   },
   "expect": {
-    "declarations": 428,
+    "declarations": 438,
     "eventConstructors": 14,
     "architectureInstances": 3,
     "wellFormedFields": 2,
@@ -31,7 +31,10 @@
     "mainInheritanceTheorems": 3,
     "traceNITheorems": 4,
     "failureWitnessTheorems": 7,
-    "portCostTheorems": 7
+    "portCostTheorems": 7,
+    "archSemanticsFields": 8,
+    "archSemanticsTheorems": 5,
+    "realEncodingTheorems": 5
   },
   "rq": {
     "RQ1": {
@@ -123,10 +126,10 @@
     }
   },
   "expectedTimingsMs": {
-    "cold": 16721,
-    "hot": 530,
-    "slice": 2859,
-    "audit": 5765
+    "cold": 14030,
+    "hot": 459,
+    "slice": 2382,
+    "audit": 5284
   },
   "sourceAnchors": [
     "cpukit/libenhance/kernel/rtems_syscall.c",
