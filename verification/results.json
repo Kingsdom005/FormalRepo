@@ -1,19 +1,19 @@
 {
   "config": "1.0",
   "stats": {
-    "declarations": 444,
+    "declarations": 459,
     "eventConstructors": 14,
     "architectureInstances": 3,
     "wellFormedFields": 2,
     "paperInvariants": 6,
     "forbidden": 0,
-    "miniCLemmas": 16,
+    "miniCLemmas": 30,
     "faultTheorems": 9,
     "faultProvenance": 3,
     "sourceAnchors": 3,
     "archAxiomTheorems": 11,
     "necessityTheorems": 5,
-    "patternInstances": 7,
+    "patternInstances": 14,
     "cExtractTheorems": 8,
     "cSubsetLemmas": 9,
     "swapSquareTheorems": 3,
@@ -87,7 +87,7 @@
         {
           "name": "theorem/lemma declarations",
           "pass": true,
-          "detail": "444/444"
+          "detail": "459/459"
         },
         {
           "name": "no sorry/axiom/admitted",
@@ -97,7 +97,7 @@
         {
           "name": "lake build",
           "pass": true,
-          "detail": "exit 0; 430 ms"
+          "detail": "exit 0; 738 ms"
         },
         {
           "name": "mutants rejected",
@@ -136,7 +136,7 @@
         {
           "name": "MiniC refinement lemmas",
           "pass": true,
-          "detail": "16/16"
+          "detail": "30/30"
         },
         {
           "name": "host-kernel source anchors",
@@ -146,7 +146,7 @@
         {
           "name": "refinement pattern instances",
           "pass": true,
-          "detail": "7/7"
+          "detail": "14/14"
         },
         {
           "name": "C guard extraction theorems",
@@ -198,53 +198,53 @@
         {
           "name": "cold timing",
           "pass": true,
-          "detail": "13650 ms (samples: 13678, 13598, 13650; paper reference 13797 ms)"
+          "detail": "18012 ms (samples: 19257, 18012, 17732; paper reference 19397 ms)"
         },
         {
           "name": "hot timing",
           "pass": true,
-          "detail": "441 ms (samples: 441, 483, 440; paper reference 434 ms)"
+          "detail": "677 ms (samples: 675, 677, 798; paper reference 865 ms)"
         },
         {
           "name": "slice timing",
           "pass": true,
-          "detail": "2326 ms (samples: 2343, 2274, 2326; paper reference 2277 ms)"
+          "detail": "3725 ms (samples: 3725, 3687, 3779; paper reference 4311 ms)"
         },
         {
           "name": "audit timing",
           "pass": true,
-          "detail": "5061 ms (samples: 5061; paper reference 5045 ms)"
+          "detail": "5915 ms (samples: 5915; paper reference 6193 ms)"
         }
       ],
       "measured": {
         "cold": {
-          "medianMs": 13650,
+          "medianMs": 18012,
           "samples": [
-            13678,
-            13598,
-            13650
+            19257,
+            18012,
+            17732
           ]
         },
         "hot": {
-          "medianMs": 441,
+          "medianMs": 677,
           "samples": [
-            441,
-            483,
-            440
+            675,
+            677,
+            798
           ]
         },
         "slice": {
-          "medianMs": 2326,
+          "medianMs": 3725,
           "samples": [
-            2343,
-            2274,
-            2326
+            3725,
+            3687,
+            3779
           ]
         },
         "audit": {
-          "medianMs": 5061,
+          "medianMs": 5915,
           "samples": [
-            5061
+            5915
           ]
         }
       },

@@ -315,4 +315,163 @@ theorem six_paths_lift (slot : SlotId) (sender receiver domain : DomainId)
     (pattern_iter_lifts syscallPattern hrc hwf n).1,
     (pattern_iter_lifts (destroyPattern domain) hrc hwf n).1⟩
 
+---------------------------------------------------------------------------
+-- The remaining seven event constructors: same obligations, no new induction
+---------------------------------------------------------------------------
+
+/-- Instance 8: thread creation in an active domain. -/
+def spawnPattern (domain : DomainId) (thread : ThreadId) : RefinementPattern where
+  cstep := fun c => cspawn c domain thread
+  event := .spawn domain thread
+  step_simulates := by
+    intro c c' s hrc hstep
+    exact cspawn_step_simulates hrc hstep
+  step_rejects := by
+    intro c s hrc hstep
+    exact cspawn_reject_no_successor hrc hstep
+  step_reject_noop := by
+    intro c c' h
+    by_cases hg : CSpawnGuard c domain thread
+    · simp [cspawn, hg] at h
+    · simp [cspawn, hg] at h
+      exact h.symm
+
+/-- Instance 9: thread stop. -/
+def stopPattern (thread : ThreadId) : RefinementPattern where
+  cstep := fun c => cstop c thread
+  event := .stop thread
+  step_simulates := by
+    intro c c' s hrc hstep
+    exact cstop_step_simulates hrc hstep
+  step_rejects := by
+    intro c s hrc hstep
+    exact cstop_reject_no_successor hrc hstep
+  step_reject_noop := by
+    intro c c' h
+    cases ht : c.threads thread with
+    | none => simp [cstop, ht] at h; exact h.symm
+    | some _ => simp [cstop, ht] at h
+
+/-- Instance 10: budget allocation. -/
+def allocatePattern (domain : DomainId) (amount : Nat) : RefinementPattern where
+  cstep := fun c => callocate c domain amount
+  event := .allocate domain amount
+  step_simulates := by
+    intro c c' s hrc hstep
+    exact callocate_step_simulates hrc hstep
+  step_rejects := by
+    intro c s hrc hstep
+    exact callocate_reject_no_successor hrc hstep
+  step_reject_noop := by
+    intro c c' h
+    cases hdom : c.domains domain with
+    | active limit reserved used hrl hur =>
+        by_cases hcap : used + amount ≤ reserved
+        · simp [callocate, hdom, hcap] at h
+        · simp [callocate, hdom, hcap] at h
+          exact h.symm
+    | absent => simp [callocate, hdom] at h; exact h.symm
+    | dead => simp [callocate, hdom] at h; exact h.symm
+
+/-- Instance 11: budget release. -/
+def releasePattern (domain : DomainId) (amount : Nat) : RefinementPattern where
+  cstep := fun c => crelease c domain amount
+  event := .release domain amount
+  step_simulates := by
+    intro c c' s hrc hstep
+    exact crelease_step_simulates hrc hstep
+  step_rejects := by
+    intro c s hrc hstep
+    exact crelease_reject_no_successor hrc hstep
+  step_reject_noop := by
+    intro c c' h
+    cases hdom : c.domains domain with
+    | active limit reserved used hrl hur =>
+        by_cases hcap : amount ≤ used
+        · simp [crelease, hdom, hcap] at h
+        · simp [crelease, hdom, hcap] at h
+          exact h.symm
+    | absent => simp [crelease, hdom] at h; exact h.symm
+    | dead => simp [crelease, hdom] at h; exact h.symm
+
+/-- Instance 12: private page unmapping. -/
+def unmapPattern (domain : DomainId) (page : PageId) : RefinementPattern where
+  cstep := fun c => cunmap c domain page
+  event := .unmapPrivate domain page
+  step_simulates := by
+    intro c c' s hrc hstep
+    exact cunmap_step_simulates hrc hstep
+  step_rejects := by
+    intro c s hrc hstep
+    exact cunmap_reject_no_successor hrc hstep
+  step_reject_noop := by
+    intro c c' h
+    by_cases hg : CUnmapGuard c domain page
+    · simp [cunmap, hg] at h
+    · simp [cunmap, hg] at h
+      exact h.symm
+
+/-- Instance 13: slot recycling. -/
+def recyclePattern (domain : DomainId) (slot : SlotId) : RefinementPattern where
+  cstep := fun c => crecycle c domain slot
+  event := .recycle slot domain
+  step_simulates := by
+    intro c c' s hrc hstep
+    exact crecycle_step_simulates hrc hstep
+  step_rejects := by
+    intro c s hrc hstep
+    exact crecycle_reject_no_successor hrc hstep
+  step_reject_noop := by
+    intro c c' h
+    by_cases hg : CRecycleGuard c domain slot
+    · simp [crecycle, hg] at h
+    · simp [crecycle, hg] at h
+      exact h.symm
+
+/-- Instance 14: syscall return. -/
+def syscallReturnPattern (thread : ThreadId) (domain : DomainId) : RefinementPattern where
+  cstep := fun c => csyscallReturn c thread domain
+  event := .syscallReturn thread domain
+  step_simulates := by
+    intro c c' s hrc hstep
+    exact csyscallReturn_step_simulates hrc hstep
+  step_rejects := by
+    intro c s hrc hstep
+    exact csyscallReturn_reject_no_successor hrc hstep
+  step_reject_noop := by
+    intro c c' h
+    by_cases hg : CReturnGuard c thread domain
+    · simp [csyscallReturn, hg] at h
+    · simp [csyscallReturn, hg] at h
+      exact h.symm
+
+/-- All remaining seven constructors lift through the SAME generic induction.
+    Together with `six_paths_lift` and `receivePattern`, this covers every
+    constructor of `Event` with a discharged refinement pattern. -/
+theorem remaining_seven_paths_lift
+    (slot : SlotId) (sender receiver domain : DomainId)
+    (page : PageId) (thread : ThreadId) (amount : Nat)
+    {c : CState} {s : State} (hrc : R_C c s) (hwf : WellFormed s) (n : Nat) :
+    R_C (patternIterC (spawnPattern domain thread) c n)
+        (patternIterA (spawnPattern domain thread) s n) ∧
+    R_C (patternIterC (stopPattern thread) c n)
+        (patternIterA (stopPattern thread) s n) ∧
+    R_C (patternIterC (allocatePattern domain amount) c n)
+        (patternIterA (allocatePattern domain amount) s n) ∧
+    R_C (patternIterC (releasePattern domain amount) c n)
+        (patternIterA (releasePattern domain amount) s n) ∧
+    R_C (patternIterC (unmapPattern domain page) c n)
+        (patternIterA (unmapPattern domain page) s n) ∧
+    R_C (patternIterC (recyclePattern domain slot) c n)
+        (patternIterA (recyclePattern domain slot) s n) ∧
+    R_C (patternIterC (syscallReturnPattern thread domain) c n)
+        (patternIterA (syscallReturnPattern thread domain) s n) := by
+  exact ⟨(pattern_iter_lifts (spawnPattern domain thread) hrc hwf n).1,
+    (pattern_iter_lifts (stopPattern thread) hrc hwf n).1,
+    (pattern_iter_lifts (allocatePattern domain amount) hrc hwf n).1,
+    (pattern_iter_lifts (releasePattern domain amount) hrc hwf n).1,
+    (pattern_iter_lifts (unmapPattern domain page) hrc hwf n).1,
+    (pattern_iter_lifts (recyclePattern domain slot) hrc hwf n).1,
+    (pattern_iter_lifts (syscallReturnPattern thread domain) hrc hwf n).1⟩
+
 end PACT

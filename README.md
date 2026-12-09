@@ -19,8 +19,10 @@ Mathlib 或外部 tactic 包。
 - 传输 credit 单向消耗：成功 send 精确扣减、receive 不改变 credit、任意有限轨迹
   上各域 credit 不超过初值、destroy 清零（`Credit.lean` 的六条机器检查定理）。
 - 事件写足迹给出保守的“未改变字段”定理，支撑轨迹级局部非干扰。
-- MiniC 的 admit / switch / syscall / map / send / destroy 六条切片具有前向精化
-  引理；有界穷举审计覆盖 3060 条轨迹且无分歧，14 个变异体全部被证明拒绝。
+- MiniC 对全部 14 个事件构造子都有前向精化引理与拒绝引理（其中 admit / switch /
+  syscall / map / send / destroy 六条另有人为编码的宿主 C 源锚点）；14 个 pattern
+  实例共用同一个通用轨迹归纳；有界穷举审计覆盖 3060 条轨迹且无分歧，14 个变异体
+  全部被证明拒绝。
 - ARMv7、AArch64、LoongArch64 作为参数实例满足统一的入口/返回契约；`ArchAxioms`
   四字段接口把解耦定理推广到任意符合接口的参数，并证明模式区分性是忠实解码的
   必要条件。

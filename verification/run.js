@@ -116,7 +116,7 @@ function staticChecks() {
   const paperInvariants = countMatches(formalization, /^\|\s*I[1-6]\s/gm);
   const forbidden = countMatches(all, /\b(?:sorry|axiom|admitted)\b/g);
   const miniCLemmas = countMatches(miniC,
-    /^theorem\s+(?:csend|cmap|cdestroy|mixed|cadmit|cswitch|csyscallEnter|creceive)\w*/gm);
+    /^theorem\s+(?:csend|cmap|cdestroy|mixed|cadmit|cswitch|csyscallEnter|creceive|cspawn|cstop|callocate|crelease|cunmap|crecycle|csyscallReturn)\w*/gm);
   const faultTheorems = countMatches(faults, /^theorem\s+\w+/gm);
   const faultProvenance = CONFIG.faultProvenance.filter((p) => faults.includes(p)).length;
   const sourceAnchors = CONFIG.sourceAnchors.filter((p) => paperWithAppendix.includes(p)).length;

@@ -802,4 +802,410 @@ def replayMixedFlags (c : CState) : CTrace -> List Bool
 #eval let (c, _s) := mkScenario 1 2 [10] 8 4
       replayMixedFlags c [CAction.send 10 1 2, CAction.destroy 1]
 
+/-! --------------------------------------------------------------------------
+   Remaining event classes: lifecycle and resource paths.
+
+   The first six slices were chosen from the isolation-critical concerns;
+   these seven are the remaining constructors of the executable transition
+   function.  They are discharged with exactly the same schema: a concrete
+   guard/step pair, an accepting-step simulation and a rejected-step lemma.
+   -------------------------------------------------------------------------- -/
+
+def CSpawnGuard (c : CState) (domain : DomainId) (thread : ThreadId) : Prop :=
+  isActive (c.domains domain) = true ∧ c.threads thread = none
+
+instance cspawnGuardDecidable (c : CState) (domain : DomainId) (thread : ThreadId) :
+    Decidable (CSpawnGuard c domain thread) := by
+  unfold CSpawnGuard
+  infer_instance
+
+def cspawn (c : CState) (domain : DomainId) (thread : ThreadId) : CState × Bool :=
+  if CSpawnGuard c domain thread then
+    ({ c with threads := update c.threads thread (some domain) }, true)
+  else (c, false)
+
+theorem cspawn_step_simulates {c c' : CState} {s : State}
+    {domain : DomainId} {thread : ThreadId}
+    (hrc : R_C c s) (hstep : cspawn c domain thread = (c', true)) :
+    ∃ s', exec s (.spawn domain thread) = .accepted s' ∧ R_C c' s' := by
+  by_cases hg : CSpawnGuard c domain thread
+  · simp [cspawn, hg] at hstep
+    subst c'
+    let ⟨hrHdr, hrQueue, hrBudget, hrPages, hrThreads, hrDomains, hrCtx⟩ := hrc
+    have hactive : isActive (s.domains domain) = true := by
+      rw [← hrDomains]
+      exact hg.1
+    have hthread : s.threads thread = none := by
+      rw [← hrThreads]
+      exact hg.2
+    let s' : State := { s with threads := update s.threads thread (some domain) }
+    refine ⟨s', ?_, ?_⟩
+    · simp [exec, hactive, hthread, s']
+    · simp [R_C, s', hrHdr, hrQueue, hrBudget, hrPages, hrThreads, hrDomains, hrCtx]
+  · simp [cspawn, hg] at hstep
+
+theorem cspawn_reject_no_successor {c : CState} {s : State}
+    {domain : DomainId} {thread : ThreadId}
+    (hrc : R_C c s) (hstep : cspawn c domain thread = (c, false)) :
+    exec s (.spawn domain thread) = .rejected := by
+  by_cases hg : CSpawnGuard c domain thread
+  · simp [cspawn, hg] at hstep
+  · simp [cspawn, hg] at hstep
+    let ⟨_hrHdr, _hrQueue, _hrBudget, _hrPages, hrThreads, hrDomains, _hrCtx⟩ := hrc
+    have hnot : ¬ (isActive (s.domains domain) = true ∧ s.threads thread = none) := by
+      intro hp
+      apply hg
+      constructor
+      · rw [hrDomains]
+        exact hp.1
+      · rw [hrThreads]
+        exact hp.2
+    by_cases ha : isActive (s.domains domain) = true
+    · have ht : s.threads thread ≠ none := by
+        intro h
+        exact hnot ⟨ha, h⟩
+      simp [exec, ha, ht]
+    · simp [exec, ha]
+
+/-! Stop unbinds a thread and drops a running user context. -/
+
+def cstop (c : CState) (thread : ThreadId) : CState × Bool :=
+  match c.threads thread with
+  | none => (c, false)
+  | some _ =>
+      let ctx : CpuContext :=
+        match c.ctx with
+        | .user running _ => if running = thread then .kernel else c.ctx
+        | .kernel => .kernel
+      ({ c with threads := update c.threads thread none, ctx := ctx }, true)
+
+theorem cstop_step_simulates {c c' : CState} {s : State} {thread : ThreadId}
+    (hrc : R_C c s) (hstep : cstop c thread = (c', true)) :
+    ∃ s', exec s (.stop thread) = .accepted s' ∧ R_C c' s' := by
+  let ⟨hrHdr, hrQueue, hrBudget, hrPages, hrThreads, hrDomains, hrCtx⟩ := hrc
+  cases hth : c.threads thread with
+  | none => simp [cstop, hth] at hstep
+  | some d =>
+      simp [cstop, hth] at hstep
+      cases hstep
+      have hsTh : s.threads thread = some d := by
+        rw [← hrThreads]
+        exact hth
+      let ctx : CpuContext :=
+        match c.ctx with
+        | .user running _ => if running = thread then .kernel else c.ctx
+        | .kernel => .kernel
+      let s' : State := { s with threads := update s.threads thread none, context := ctx }
+      refine ⟨s', ?_, ?_⟩
+      · simp [exec, hsTh, s', ctx, hrCtx]
+        rfl
+      · simp [R_C, s', ctx, hrHdr, hrQueue, hrBudget, hrPages, hrThreads, hrDomains]
+
+theorem cstop_reject_no_successor {c : CState} {s : State} {thread : ThreadId}
+    (hrc : R_C c s) (hstep : cstop c thread = (c, false)) :
+    exec s (.stop thread) = .rejected := by
+  let ⟨_hrHdr, _hrQueue, _hrBudget, _hrPages, hrThreads, _hrDomains, _hrCtx⟩ := hrc
+  cases hth : c.threads thread with
+  | some _ => simp [cstop, hth] at hstep
+  | none =>
+      have hsTh : s.threads thread = none := by
+        rw [← hrThreads]
+        exact hth
+      simp [exec, hsTh]
+
+/-! Allocation and release read the proof-carrying budget. -/
+
+def CAllocGuard (c : CState) (domain : DomainId) (amount : Nat) : Prop :=
+  match c.domains domain with
+  | .active _ reserved used _ _ => used + amount <= reserved
+  | _ => False
+
+instance callocGuardDecidable (c : CState) (domain : DomainId) (amount : Nat) :
+    Decidable (CAllocGuard c domain amount) := by
+  unfold CAllocGuard
+  cases h : c.domains domain with
+  | active _ _ used _ _ => simp [h]; infer_instance
+  | absent => simp [h]; infer_instance
+  | dead => simp [h]; infer_instance
+
+def callocate (c : CState) (domain : DomainId) (amount : Nat) : CState × Bool :=
+  match c.domains domain with
+  | .active limit reserved used hrl hur =>
+      if hcap : used + amount <= reserved then
+        let active : DomainState := .active limit reserved (used + amount) hrl hcap
+        ({ c with domains := update c.domains domain active }, true)
+      else (c, false)
+  | _ => (c, false)
+
+theorem callocate_step_simulates {c c' : CState} {s : State}
+    {domain : DomainId} {amount : Nat}
+    (hrc : R_C c s) (hstep : callocate c domain amount = (c', true)) :
+    ∃ s', exec s (.allocate domain amount) = .accepted s' ∧ R_C c' s' := by
+  let ⟨hrHdr, hrQueue, hrBudget, hrPages, hrThreads, hrDomains, hrCtx⟩ := hrc
+  cases hdom : c.domains domain with
+  | active limit reserved used hrl hur =>
+      by_cases hcap : used + amount <= reserved
+      · simp [callocate, hdom, hcap] at hstep
+        cases hstep
+        have hsdom : s.domains domain = .active limit reserved used hrl hur := by
+          rw [← hrDomains]
+          exact hdom
+        let active : DomainState := .active limit reserved (used + amount) hrl hcap
+        let s' : State := { s with domains := update s.domains domain active }
+        refine ⟨s', ?_, ?_⟩
+        · simp [exec, hsdom, hcap, s', active]
+        · simp [R_C, s', active, hrHdr, hrQueue, hrBudget, hrPages, hrThreads, hrDomains, hrCtx]
+      · simp [callocate, hdom, hcap] at hstep
+  | absent => simp [callocate, hdom] at hstep
+  | dead => simp [callocate, hdom] at hstep
+
+theorem callocate_reject_no_successor {c : CState} {s : State}
+    {domain : DomainId} {amount : Nat}
+    (hrc : R_C c s) (hstep : callocate c domain amount = (c, false)) :
+    exec s (.allocate domain amount) = .rejected := by
+  let ⟨_hrHdr, _hrQueue, _hrBudget, _hrPages, _hrThreads, hrDomains, _hrCtx⟩ := hrc
+  cases hdom : c.domains domain with
+  | active limit reserved used hrl hur =>
+      by_cases hcap : used + amount <= reserved
+      · simp [callocate, hdom, hcap] at hstep
+      · have hsdom : s.domains domain = .active limit reserved used hrl hur := by
+          rw [← hrDomains]
+          exact hdom
+        simp [exec, hsdom, hcap]
+  | absent =>
+      have hsdom : s.domains domain = .absent := by
+        rw [← hrDomains]
+        exact hdom
+      simp [exec, hsdom]
+  | dead =>
+      have hsdom : s.domains domain = .dead := by
+        rw [← hrDomains]
+        exact hdom
+      simp [exec, hsdom]
+
+def CReleaseGuard (c : CState) (domain : DomainId) (amount : Nat) : Prop :=
+  match c.domains domain with
+  | .active _ _ used _ _ => amount <= used
+  | _ => False
+
+instance creleaseGuardDecidable (c : CState) (domain : DomainId) (amount : Nat) :
+    Decidable (CReleaseGuard c domain amount) := by
+  unfold CReleaseGuard
+  cases h : c.domains domain with
+  | active _ _ used _ _ => simp [h]; infer_instance
+  | absent => simp [h]; infer_instance
+  | dead => simp [h]; infer_instance
+
+def crelease (c : CState) (domain : DomainId) (amount : Nat) : CState × Bool :=
+  match c.domains domain with
+  | .active limit reserved used hrl hur =>
+      if hcap : amount <= used then
+        let active : DomainState := .active limit reserved (used - amount) hrl
+          (Nat.le_trans (Nat.sub_le used amount) hur)
+        ({ c with domains := update c.domains domain active }, true)
+      else (c, false)
+  | _ => (c, false)
+
+theorem crelease_step_simulates {c c' : CState} {s : State}
+    {domain : DomainId} {amount : Nat}
+    (hrc : R_C c s) (hstep : crelease c domain amount = (c', true)) :
+    ∃ s', exec s (.release domain amount) = .accepted s' ∧ R_C c' s' := by
+  let ⟨hrHdr, hrQueue, hrBudget, hrPages, hrThreads, hrDomains, hrCtx⟩ := hrc
+  cases hdom : c.domains domain with
+  | active limit reserved used hrl hur =>
+      by_cases hcap : amount <= used
+      · simp [crelease, hdom, hcap] at hstep
+        cases hstep
+        have hsdom : s.domains domain = .active limit reserved used hrl hur := by
+          rw [← hrDomains]
+          exact hdom
+        let active : DomainState := .active limit reserved (used - amount) hrl
+          (Nat.le_trans (Nat.sub_le used amount) hur)
+        let s' : State := { s with domains := update s.domains domain active }
+        refine ⟨s', ?_, ?_⟩
+        · simp [exec, hsdom, hcap, s', active]
+        · simp [R_C, s', active, hrHdr, hrQueue, hrBudget, hrPages, hrThreads, hrDomains, hrCtx]
+      · simp [crelease, hdom, hcap] at hstep
+  | absent => simp [crelease, hdom] at hstep
+  | dead => simp [crelease, hdom] at hstep
+
+theorem crelease_reject_no_successor {c : CState} {s : State}
+    {domain : DomainId} {amount : Nat}
+    (hrc : R_C c s) (hstep : crelease c domain amount = (c, false)) :
+    exec s (.release domain amount) = .rejected := by
+  let ⟨_hrHdr, _hrQueue, _hrBudget, _hrPages, _hrThreads, hrDomains, _hrCtx⟩ := hrc
+  cases hdom : c.domains domain with
+  | active limit reserved used hrl hur =>
+      by_cases hcap : amount <= used
+      · simp [crelease, hdom, hcap] at hstep
+      · have hsdom : s.domains domain = .active limit reserved used hrl hur := by
+          rw [← hrDomains]
+          exact hdom
+        simp [exec, hsdom, hcap]
+  | absent =>
+      have hsdom : s.domains domain = .absent := by
+        rw [← hrDomains]
+        exact hdom
+      simp [exec, hsdom]
+  | dead =>
+      have hsdom : s.domains domain = .dead := by
+        rw [← hrDomains]
+        exact hdom
+      simp [exec, hsdom]
+
+/-! Unmapping and recycling are owner-gated single-field updates. -/
+
+def CUnmapGuard (c : CState) (domain : DomainId) (page : PageId) : Prop :=
+  c.pages page = .privatePage domain
+
+instance cunmapGuardDecidable (c : CState) (domain : DomainId) (page : PageId) :
+    Decidable (CUnmapGuard c domain page) := by
+  unfold CUnmapGuard
+  infer_instance
+
+def cunmap (c : CState) (domain : DomainId) (page : PageId) : CState × Bool :=
+  if CUnmapGuard c domain page then
+    ({ c with pages := update c.pages page .free }, true)
+  else (c, false)
+
+theorem cunmap_step_simulates {c c' : CState} {s : State}
+    {domain : DomainId} {page : PageId}
+    (hrc : R_C c s) (hstep : cunmap c domain page = (c', true)) :
+    ∃ s', exec s (.unmapPrivate domain page) = .accepted s' ∧ R_C c' s' := by
+  by_cases hg : CUnmapGuard c domain page
+  · simp [cunmap, hg] at hstep
+    subst c'
+    let ⟨hrHdr, hrQueue, hrBudget, hrPages, hrThreads, hrDomains, hrCtx⟩ := hrc
+    have hpg : s.pages page = .privatePage domain := by
+      rw [← hrPages]
+      exact hg
+    let s' : State := { s with pages := update s.pages page .free }
+    refine ⟨s', ?_, ?_⟩
+    · simp [exec, hpg, s']
+    · simp [R_C, s', hrHdr, hrQueue, hrBudget, hrPages, hrThreads, hrDomains, hrCtx]
+  · simp [cunmap, hg] at hstep
+
+theorem cunmap_reject_no_successor {c : CState} {s : State}
+    {domain : DomainId} {page : PageId}
+    (hrc : R_C c s) (hstep : cunmap c domain page = (c, false)) :
+    exec s (.unmapPrivate domain page) = .rejected := by
+  by_cases hg : CUnmapGuard c domain page
+  · simp [cunmap, hg] at hstep
+  · simp [cunmap, hg] at hstep
+    let ⟨_hrHdr, _hrQueue, _hrBudget, hrPages, _hrThreads, _hrDomains, _hrCtx⟩ := hrc
+    have hnot : s.pages page ≠ .privatePage domain := by
+      intro hp
+      apply hg
+      unfold CUnmapGuard
+      rw [hrPages]
+      exact hp
+    simp [exec, hnot]
+
+def CRecycleGuard (c : CState) (domain : DomainId) (slot : SlotId) : Prop :=
+  c.hdr slot = .held domain
+
+instance crecycleGuardDecidable (c : CState) (domain : DomainId) (slot : SlotId) :
+    Decidable (CRecycleGuard c domain slot) := by
+  unfold CRecycleGuard
+  infer_instance
+
+def crecycle (c : CState) (domain : DomainId) (slot : SlotId) : CState × Bool :=
+  if CRecycleGuard c domain slot then
+    ({ c with hdr := update c.hdr slot .free }, true)
+  else (c, false)
+
+theorem crecycle_step_simulates {c c' : CState} {s : State}
+    {domain : DomainId} {slot : SlotId}
+    (hrc : R_C c s) (hstep : crecycle c domain slot = (c', true)) :
+    ∃ s', exec s (.recycle slot domain) = .accepted s' ∧ R_C c' s' := by
+  by_cases hg : CRecycleGuard c domain slot
+  · simp [crecycle, hg] at hstep
+    subst c'
+    let ⟨hrHdr, hrQueue, hrBudget, hrPages, hrThreads, hrDomains, hrCtx⟩ := hrc
+    have hsl : s.slots slot = .held domain := by
+      rw [← hrHdr]
+      exact hg
+    let s' : State := { s with slots := update s.slots slot .free }
+    refine ⟨s', ?_, ?_⟩
+    · simp [exec, hsl, s']
+    · simp [R_C, s', hrHdr, hrQueue, hrBudget, hrPages, hrThreads, hrDomains, hrCtx]
+  · simp [crecycle, hg] at hstep
+
+theorem crecycle_reject_no_successor {c : CState} {s : State}
+    {domain : DomainId} {slot : SlotId}
+    (hrc : R_C c s) (hstep : crecycle c domain slot = (c, false)) :
+    exec s (.recycle slot domain) = .rejected := by
+  by_cases hg : CRecycleGuard c domain slot
+  · simp [crecycle, hg] at hstep
+  · simp [crecycle, hg] at hstep
+    let ⟨hrHdr, _hrQueue, _hrBudget, _hrPages, _hrThreads, _hrDomains, _hrCtx⟩ := hrc
+    have hnot : s.slots slot ≠ .held domain := by
+      intro hsl
+      apply hg
+      unfold CRecycleGuard
+      rw [hrHdr]
+      exact hsl
+    simp [exec, hnot]
+
+/-! Syscall return restores a bound, active thread's user context. -/
+
+def CReturnGuard (c : CState) (thread : ThreadId) (domain : DomainId) : Prop :=
+  c.threads thread = some domain ∧ isActive (c.domains domain) = true
+
+instance creturnGuardDecidable (c : CState) (thread : ThreadId) (domain : DomainId) :
+    Decidable (CReturnGuard c thread domain) := by
+  unfold CReturnGuard
+  infer_instance
+
+def csyscallReturn (c : CState) (thread : ThreadId) (domain : DomainId) : CState × Bool :=
+  if CReturnGuard c thread domain then
+    ({ c with ctx := .user thread domain }, true)
+  else (c, false)
+
+theorem csyscallReturn_step_simulates {c c' : CState} {s : State}
+    {thread : ThreadId} {domain : DomainId}
+    (hrc : R_C c s) (hstep : csyscallReturn c thread domain = (c', true)) :
+    ∃ s', exec s (.syscallReturn thread domain) = .accepted s' ∧ R_C c' s' := by
+  by_cases hg : CReturnGuard c thread domain
+  · simp [csyscallReturn, hg] at hstep
+    subst c'
+    let ⟨hrHdr, hrQueue, hrBudget, hrPages, hrThreads, hrDomains, hrCtx⟩ := hrc
+    have hthread : s.threads thread = some domain := by
+      rw [← hrThreads]
+      exact hg.1
+    have hactive : isActive (s.domains domain) = true := by
+      rw [← hrDomains]
+      exact hg.2
+    let s' : State := { s with context := .user thread domain }
+    refine ⟨s', ?_, ?_⟩
+    · simp [exec, hthread, hactive, s']
+    · unfold R_C
+      simp [s', hrHdr, hrQueue, hrBudget, hrPages, hrThreads, hrDomains]
+  · simp [csyscallReturn, hg] at hstep
+
+theorem csyscallReturn_reject_no_successor {c : CState} {s : State}
+    {thread : ThreadId} {domain : DomainId}
+    (hrc : R_C c s) (hstep : csyscallReturn c thread domain = (c, false)) :
+    exec s (.syscallReturn thread domain) = .rejected := by
+  by_cases hg : CReturnGuard c thread domain
+  · simp [csyscallReturn, hg] at hstep
+  · simp [csyscallReturn, hg] at hstep
+    let ⟨_hrHdr, _hrQueue, _hrBudget, _hrPages, hrThreads, hrDomains, _hrCtx⟩ := hrc
+    have hnot : ¬ (s.threads thread = some domain ∧
+        isActive (s.domains domain) = true) := by
+      intro hp
+      apply hg
+      constructor
+      · rw [hrThreads]
+        exact hp.1
+      · rw [hrDomains]
+        exact hp.2
+    by_cases ht : s.threads thread = some domain
+    · have hna : isActive (s.domains domain) = false := by
+        cases hi : isActive (s.domains domain)
+        · rfl
+        · exact False.elim (hnot ⟨ht, hi⟩)
+      simp [exec, ht, hna]
+    · simp [exec, ht]
+
 end PACT

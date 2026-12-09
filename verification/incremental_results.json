@@ -1,11 +1,11 @@
 {
   "totalModules": 27,
   "coldBuildMs": {
-    "median": 13726,
+    "median": 19150,
     "samples": [
-      13739,
-      13522,
-      13726
+      19631,
+      19150,
+      18771
     ]
   },
   "studies": [
@@ -37,11 +37,11 @@
         "PACT.Semantics"
       ],
       "timingsMs": {
-        "closureRecheckMedian": 8951,
+        "closureRecheckMedian": 15164,
         "closureSamples": [
-          8847,
-          8951,
-          8968
+          15164,
+          15590,
+          14314
         ]
       }
     },
@@ -54,11 +54,11 @@
         "PACT.PortCost"
       ],
       "timingsMs": {
-        "closureRecheckMedian": 486,
+        "closureRecheckMedian": 653,
         "closureSamples": [
-          487,
-          465,
-          486
+          617,
+          653,
+          677
         ]
       }
     }

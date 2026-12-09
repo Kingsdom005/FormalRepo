@@ -11,19 +11,19 @@
     "manuscript": "../manuscript.tex"
   },
   "expect": {
-    "declarations": 444,
+    "declarations": 459,
     "eventConstructors": 14,
     "architectureInstances": 3,
     "wellFormedFields": 2,
     "paperInvariants": 6,
-    "miniCLemmas": 16,
+    "miniCLemmas": 30,
     "faultTheorems": 9,
     "boundedTraces": 3060,
     "mutants": 14,
     "mutantsRejected": 14,
     "archAxiomTheorems": 11,
     "necessityTheorems": 5,
-    "patternInstances": 7,
+    "patternInstances": 14,
     "cExtractTheorems": 8,
     "cSubsetLemmas": 9,
     "swapSquareTheorems": 3,
@@ -60,7 +60,7 @@
       "title": "Non-vacuous machine checking",
       "question": "Are the preservation results machine-checked, and do the guards exclude the states they claim to exclude?",
       "artefacts": [
-        "444 theorem/lemma declarations checked by Lean 4.3",
+        "459 theorem/lemma declarations checked by Lean 4.3",
         "zero sorry/axiom/admitted in the default build path",
         "scripts/mutation_test.js: fourteen mutants",
         "src/PACT/Explore.lean: 3060 bounded traces (2801 transfer/map/destroy plus 259 control-path)"
@@ -90,7 +90,7 @@
       "question": "Can an abstract contract be inherited by executable code on an isolation-critical path, and is that code anchored in a real kernel?",
       "artefacts": [
         "src/PACT/MiniC.lean: sixteen refinement lemmas covering six of six isolation concerns plus the receive extensibility path",
-        "src/PACT/Pattern.lean: one generic refinement-pattern theorem with seven instances and a minimality witness",
+        "src/PACT/Pattern.lean: one generic refinement-pattern theorem with fourteen instances and a minimality witness",
         "src/PACT/CExpr.lean: machine-checked guard extraction from host C expressions",
         "src/PACT/CExpr.lean: three commutative-square theorems linking extraction to abstract enabling",
         "src/PACT/CExpr.lean + Pattern.lean: four negative-control theorems detecting tampered guards and side-effecting rejects",
@@ -127,10 +127,10 @@
     }
   },
   "expectedTimingsMs": {
-    "cold": 13797,
-    "hot": 434,
-    "slice": 2277,
-    "audit": 5045
+    "cold": 19397,
+    "hot": 865,
+    "slice": 4311,
+    "audit": 6193
   },
   "sourceAnchors": [
     "cpukit/libenhance/kernel/rtems_syscall.c",
