@@ -14,7 +14,7 @@
 | RQ1 | 论文 I1--I6 | 6/6 |
 | RQ1 | 泛型架构公理定理 | 11/11 |
 | RQ1 | 必要性结果定理 | 5/5 |
-| RQ2 | theorem/lemma 声明 | 459/459 |
+| RQ2 | theorem/lemma 声明 | 469/469 |
 | RQ2 | `sorry`/`axiom`/`admitted` | 0 found |
 | RQ2 | `lake build` | exit 0 |
 | RQ2 | 变异体拒绝 | 14/14，baseline OK |
@@ -84,7 +84,7 @@
   （`tampered_send_guard_detected`、`tampered_and_correct_guards_differ`）构造一个删去
   credit 合取的篡改表达式，证明存在具体状态使其求值为真、正确抽取求值为假且抽象 send
   被拒绝：篡改在模型中可观测。
-- 规模从 390 声明 / 5312 行增至 **459 声明 / 7095 行**；`lake build` 全绿，
+- 规模从 390 声明 / 5312 行增至 **469 声明 / 7256 行**；`lake build` 全绿，
   零 `sorry/axiom/admitted`。
 
 ### B 组 CCF-A 理论补强（本批）
@@ -103,7 +103,7 @@
   解码忠实、跨架构一致与主定理的轨迹继承；`port_trace_replay` 证明抽象轨迹在任意两端口上重放一致；
   `no_port_for_collapsed_arch` 说明模式数相等时无法建包。
 - verification 新增四项检查（mainInheritanceTheorems=3、traceNITheorems=4、failureWitnessTheorems=7、
-  portCostTheorems=7），`declarations` 428→459（含架构语义、预算守恒与全事件类切片）；5/5 PASS。
+  portCostTheorems=7），`declarations` 428→469（含架构语义、预算守恒、全事件类切片与不可约性）；5/5 PASS。
 
 ### 架构实例做实（本批）
 - `Arch.lean` 把三 ISA 的 mode 编码改为真实值：ARMv7 CPSR.M USR=16/SVC=19、
@@ -125,10 +125,39 @@
 | `PACT.Semantics` 的 `sendCapacity` guard | 20/27 | 7/27 | 15164 ms |
 | `PACT.PortCost` 的端口包定理 | 1/27 | 26/27 | 653 ms |
 
-全树 26 模块，全量冷构建中位 14055 ms。结论：重检集合由 import 依赖图的
+全树 27 模块，全量冷构建中位 14055 ms。结论：重检集合由 import 依赖图的
 位置决定，叶子改动只重检自身（653 ms ≈ hot build），基础 guard 改动影响
 19 个模块但闭包重检（8.8 s）仍低于全量冷构建。脚本结束后已恢复完整构建。
 这是对论文 RQ5「增量成本可预测」主张的补充证据，不是运行时性能声明。
+
+## 契约不可约性（回应"标准件拼装"质疑）
+
+`src/PACT/Irredundancy.lean` 机器检查契约的每个字段都是必要的：
+
+- 良构性两字段互相不可推出：`danglingThreadState`（线程绑定死域但上下文为
+  kernel）满足 `ContextConsistent` 却违反 `ThreadsActive`；
+  `staleContextState`（运行上下文指向别的域）满足 `ThreadsActive` 却违反
+  `ContextConsistent`。结论 `wellformed_fields_individually_necessary`。
+- 架构四公理各自去掉都产生具体失效：`zeroPageArch` 使所有地址坍缩到同一
+  frame，`zeroRegArch` 使所有寄存器越界，`zeroWalkArch` 使页表遍历零层，
+  连同 `Generic.lean` 的模式坍缩见证，合为
+  `arch_obligations_individually_necessary`。
+
+这把"不变量合取"提升为"机器检查的最小充分集"：不是条件更多，而是每个
+条件都被证明为其所支持的保护判断所必需。
+
+## Guard 源码锚定自动校验
+
+`verification/guard_anchor_check.js`（`make anchor`）直接读取宿主 RTEMS 树的
+四个 C 文件，机器抽取各 guard 站点的保护 token 并与版本化期望表比对。本次
+实测 4/4 站点匹配：syscall 的编号上下界、space 的区间检查与双向对齐、
+exit 的所有权门控与两次释放、任务头的 PID/地址空间字段。结果存于
+`verification/guard_anchor_results.json`。
+
+- 仍人工：站点选择与期望模式编写。
+- 已机器化：真实源码中保护 token 是否仍存在；源码 guard 被删除/改名/取反会
+  报错。
+- 不等于验证过的 C 翻译器：保留 token 但改变组合方式的源码改动仍需人工复核。
 
 ## 复核提示
 

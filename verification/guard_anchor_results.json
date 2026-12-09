@@ -1,0 +1,149 @@
+{
+  "host": "F:\\masterGame\\master-thesis\\rtems-LARTS-2fcb66b996f0361a6ed266451e7522655495f337",
+  "generatedAt": "2026-12-09T10:36:52.747Z",
+  "siteCount": 4,
+  "passed": 4,
+  "failed": 0,
+  "allOk": true,
+  "entries": [
+    {
+      "id": "syscall",
+      "leanGuard": "syscallGuardExpr / sendGuardExpr",
+      "file": "cpukit/libenhance/kernel/rtems_syscall.c",
+      "sourceFound": true,
+      "description": "syscall number bounds check gates the kernel entry",
+      "patterns": [
+        {
+          "name": "lower_bound",
+          "minLines": 1,
+          "matchedLines": 1,
+          "sampleLines": [
+            21
+          ],
+          "ok": true
+        },
+        {
+          "name": "upper_bound",
+          "minLines": 1,
+          "matchedLines": 1,
+          "sampleLines": [
+            22
+          ],
+          "ok": true
+        }
+      ],
+      "ok": true
+    },
+    {
+      "id": "space",
+      "leanGuard": "mapGuardExpr",
+      "file": "cpukit/libenhance/space/rtems_mmspace.c",
+      "sourceFound": true,
+      "description": "region range check gates private mapping creation",
+      "patterns": [
+        {
+          "name": "range_guard",
+          "minLines": 1,
+          "matchedLines": 1,
+          "sampleLines": [
+            327
+          ],
+          "ok": true
+        },
+        {
+          "name": "align_down",
+          "minLines": 1,
+          "matchedLines": 1,
+          "sampleLines": [
+            330
+          ],
+          "ok": true
+        },
+        {
+          "name": "align_up",
+          "minLines": 1,
+          "matchedLines": 1,
+          "sampleLines": [
+            331
+          ],
+          "ok": true
+        }
+      ],
+      "ok": true
+    },
+    {
+      "id": "exit",
+      "leanGuard": "destroyGuardExpr",
+      "file": "cpukit/libenhance/classic/rtemsenhanceexit.c",
+      "sourceFound": true,
+      "description": "reclamation is gated by shared-space ownership condition",
+      "patterns": [
+        {
+          "name": "ownership_guard",
+          "minLines": 1,
+          "matchedLines": 1,
+          "sampleLines": [
+            114
+          ],
+          "ok": true
+        },
+        {
+          "name": "image_free",
+          "minLines": 1,
+          "matchedLines": 1,
+          "sampleLines": [
+            115
+          ],
+          "ok": true
+        },
+        {
+          "name": "space_free",
+          "minLines": 1,
+          "matchedLines": 1,
+          "sampleLines": [
+            116
+          ],
+          "ok": true
+        }
+      ],
+      "ok": true
+    },
+    {
+      "id": "task_header",
+      "leanGuard": "switchGuardExpr / admitGuardExpr",
+      "file": "cpukit/include/rtems/enhancetask/enhance_t.h",
+      "sourceFound": true,
+      "description": "enhanced task control block carries domain identity via PID fields",
+      "patterns": [
+        {
+          "name": "pid_field",
+          "minLines": 1,
+          "matchedLines": 1,
+          "sampleLines": [
+            94
+          ],
+          "ok": true
+        },
+        {
+          "name": "shared_pid_field",
+          "minLines": 1,
+          "matchedLines": 1,
+          "sampleLines": [
+            93
+          ],
+          "ok": true
+        },
+        {
+          "name": "address_space",
+          "minLines": 1,
+          "matchedLines": 1,
+          "sampleLines": [
+            155
+          ],
+          "ok": true
+        }
+      ],
+      "ok": true
+    }
+  ]
+}

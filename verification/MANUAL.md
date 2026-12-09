@@ -62,7 +62,7 @@
 
 **命令**：`node verification/run.js --rq RQ2`
 
-**期望**：`459/459` 声明、`0 found` 禁用词、`lake build` exit 0、
+**期望**：`469/469` 声明、`0 found` 禁用词、`lake build` exit 0、
 `14/14` mutants rejected 且 `baseline OK`、`3060/3060` traces、0 disagreements。
 B 组新增结构另需核对：主继承定理 3/3、轨迹级非干扰 4/4、失败构造 7/7、
 架构接入成本 7/7。
@@ -189,7 +189,16 @@ node verification/incremental_study.js --repeat 3 --json   # 或 make incrementa
 改叶子定理只重检自身。脚本结束前恢复完整 `lake build`。该实验证明闭包可预测，
 不声称 Lean 增量编译器本身的时间最优性。
 
-## 6. 结果记录
+## 6. 锚定与不可约性复核
+
+- `make anchor`：读取宿主 RTEMS 树的四个 C 文件，机器抽取 guard token 并与
+  `CExpr.lean` 的投影期望比对；期望 `4/4` sites matched，结果写入
+  `verification/guard_anchor_results.json`。可用 `--host PATH` 指向另一棵
+  源码树检查 guard 漂移。
+- `PACT.Irredundancy`：良构性两字段互相不可推出，架构四公理各自去掉都产生
+  具体保护失效。这是"契约是最小充分集"的机器证据，`lake build` 时自动检查。
+
+## 7. 结果记录
 
 `RESULTS.md` 是运行 `node verification/run.js --all --json` 后整理的实测快照。
 评审复核时请以当前运行的输出为准；若数字与快照不同，先检查 Lean/Lake/Node 版本

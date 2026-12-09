@@ -41,6 +41,7 @@ src/PACT/Core.lean        类型化状态空间与构造性不变式
 src/PACT/Semantics.lean   可执行小步语义
 src/PACT/Safety.lean      单步与轨迹安全定理
 src/PACT/Credit.lean      credit 精确扣减、接收中性与轨迹单调性
+src/PACT/Irredundancy.lean 良构字段与架构公理的不可约性（最小充分集）
 src/PACT/Footprint.lean   写足迹与局部框架性质
 src/PACT/NonInterference.lean  轨迹级非干扰
 src/PACT/Machine.lean     字内存、寄存器与区域模型

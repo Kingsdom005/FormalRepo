@@ -24,6 +24,7 @@ import PACT.FailureWitness
 import PACT.PortCost
 import PACT.ArchSemantics
 import PACT.Scenario
+import PACT.Irredundancy
 
 /-!
 Machine-checked semantic core of the PACT model.

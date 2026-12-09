@@ -1,7 +1,7 @@
 # One-command verification entry points for the PACT artifact.
 # Usage: make verify | make rq1 ... make rq5 | make evidence
 
-.PHONY: all build clean verify rq1 rq2 rq3 rq4 rq5 evidence audit mutation incremental
+.PHONY: all build clean verify rq1 rq2 rq3 rq4 rq5 evidence audit mutation incremental anchor
 
 NODE ?= node
 LAKE ?= lake
@@ -44,3 +44,8 @@ mutation:
 
 incremental:
 	$(NODE) verification/incremental_study.js --repeat 3
+
+# Machine-extract protection tokens from the real host C sources and compare
+# them with the guard projection claimed in PACT.CExpr.
+anchor:
+	$(NODE) verification/guard_anchor_check.js --json > verification/guard_anchor_results.json
