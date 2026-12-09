@@ -121,7 +121,8 @@
         "bounded audit alone"
       ],
       "checks": [
-        "timing"
+        "timing",
+        "incrementalImpact"
       ]
     }
   },

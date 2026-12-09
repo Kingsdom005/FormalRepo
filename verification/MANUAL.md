@@ -171,6 +171,24 @@ pass/fail 判定，因为时间依赖机器与负载。`config.json` 中的
    “增量 < 冷构建 < 冷构建 + 审计”的相对关系。
 3. 说明这些是单机工程数字，不是系统运行时性能声明。
 
+**增量影响实验**（补充 change-set 定义，回答“改一处需重检多少”）：
+
+```bash
+node verification/incremental_study.js --repeat 3 --json   # 或 make incremental
+```
+
+脚本解析 `src/PACT/*.lean` 的 `import` 依赖图，对两个对比变更站点计算传递
+依赖闭包，并在 `lake clean` 后只重检闭包内模块各三次取中位数：
+
+- 基础站点 `PACT.Semantics`（`sendCapacity` guard）：闭包 19/26 模块，重检中位
+  约 8.8 s；
+- 叶子站点 `PACT.PortCost`（端口包定理）：闭包 1/26 模块，重检中位约 454 ms。
+
+原始输出见 `verification/incremental_results.json`。结论是重检成本由依赖图的
+位置决定而非固定常数：改基础 guard 影响面大但仍低于全量冷构建（约 14 s），
+改叶子定理只重检自身。脚本结束前恢复完整 `lake build`。该实验证明闭包可预测，
+不声称 Lean 增量编译器本身的时间最优性。
+
 ## 6. 结果记录
 
 `RESULTS.md` 是运行 `node verification/run.js --all --json` 后整理的实测快照。

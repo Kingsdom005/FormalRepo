@@ -1,7 +1,7 @@
 # One-command verification entry points for the PACT artifact.
 # Usage: make verify | make rq1 ... make rq5 | make evidence
 
-.PHONY: all build clean verify rq1 rq2 rq3 rq4 rq5 evidence audit mutation
+.PHONY: all build clean verify rq1 rq2 rq3 rq4 rq5 evidence audit mutation incremental
 
 NODE ?= node
 LAKE ?= lake
@@ -41,3 +41,6 @@ audit:
 
 mutation:
 	$(NODE) scripts/mutation_test.js
+
+incremental:
+	$(NODE) verification/incremental_study.js --repeat 3

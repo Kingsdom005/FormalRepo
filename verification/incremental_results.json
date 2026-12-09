@@ -1,0 +1,66 @@
+{
+  "totalModules": 26,
+  "coldBuildMs": {
+    "median": 14055,
+    "samples": [
+      14055,
+      14101,
+      13834
+    ]
+  },
+  "studies": [
+    {
+      "seed": "PACT.Semantics",
+      "changeSet": "sendCapacity guard in PACT.Semantics",
+      "affectedModules": 19,
+      "unaffectedModules": 7,
+      "affected": [
+        "PACT.Arch",
+        "PACT.ArchSemantics",
+        "PACT.CExpr",
+        "PACT.CSubset",
+        "PACT.Explore",
+        "PACT.FailureWitness",
+        "PACT.Faults",
+        "PACT.Footprint",
+        "PACT.Generic",
+        "PACT.Inheritance",
+        "PACT.Kernel",
+        "PACT.KernelRefine",
+        "PACT.MiniC",
+        "PACT.NonInterference",
+        "PACT.Pattern",
+        "PACT.PortCost",
+        "PACT.Safety",
+        "PACT.Scenario",
+        "PACT.Semantics"
+      ],
+      "timingsMs": {
+        "closureRecheckMedian": 8774,
+        "closureSamples": [
+          8766,
+          8835,
+          8774
+        ]
+      }
+    },
+    {
+      "seed": "PACT.PortCost",
+      "changeSet": "four-obligation port-package theorem in PACT.PortCost",
+      "affectedModules": 1,
+      "unaffectedModules": 25,
+      "affected": [
+        "PACT.PortCost"
+      ],
+      "timingsMs": {
+        "closureRecheckMedian": 454,
+        "closureSamples": [
+          454,
+          453,
+          456
+        ]
+      }
+    }
+  ],
+  "buildRestored": true
+}

@@ -115,6 +115,21 @@
   三端口上产生相同的特权投影。
 - RQ1 新增三项检查：interface fields=8、semantics theorems=5、real encoding theorems=5。
 
+## 增量影响实验（RQ5 change-set）
+
+`node verification/incremental_study.js --repeat 3 --json` 的实测（2026-12-09，
+同一 i9-13900HX / Lean 4.3.0 环境，原始输出 `incremental_results.json`）：
+
+| 变更站点 | 依赖闭包 | 未受影响 | 闭包重检中位 |
+|---|---:|---:|---:|
+| `PACT.Semantics` 的 `sendCapacity` guard | 19/26 | 7/26 | 8774 ms |
+| `PACT.PortCost` 的端口包定理 | 1/26 | 25/26 | 454 ms |
+
+全树 26 模块，全量冷构建中位 14055 ms。结论：重检集合由 import 依赖图的
+位置决定，叶子改动只重检自身（454 ms ≈ hot build），基础 guard 改动影响
+19 个模块但闭包重检（8.8 s）仍低于全量冷构建。脚本结束后已恢复完整构建。
+这是对论文 RQ5「增量成本可预测」主张的补充证据，不是运行时性能声明。
+
 ## 复核提示
 
 - 若 `lake build` 报 `unknown package 'PACT'`，说明子进程环境块过大；`run.js`
