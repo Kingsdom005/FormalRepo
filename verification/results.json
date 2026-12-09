@@ -97,7 +97,7 @@
         {
           "name": "lake build",
           "pass": true,
-          "detail": "exit 0; 440 ms"
+          "detail": "exit 0; 472 ms"
         },
         {
           "name": "mutants rejected",
@@ -198,53 +198,53 @@
         {
           "name": "cold timing",
           "pass": true,
-          "detail": "14483 ms (samples: 14483, 14512, 14406; paper reference 19397 ms)"
+          "detail": "14573 ms (samples: 14646, 14573, 12781; paper reference 19397 ms)"
         },
         {
           "name": "hot timing",
           "pass": true,
-          "detail": "486 ms (samples: 456, 486, 491; paper reference 865 ms)"
+          "detail": "437 ms (samples: 434, 464, 437; paper reference 865 ms)"
         },
         {
           "name": "slice timing",
           "pass": true,
-          "detail": "3232 ms (samples: 3232, 3332, 3210; paper reference 4311 ms)"
+          "detail": "3092 ms (samples: 3092, 3151, 3083; paper reference 4311 ms)"
         },
         {
           "name": "audit timing",
           "pass": true,
-          "detail": "5184 ms (samples: 5184; paper reference 6193 ms)"
+          "detail": "5044 ms (samples: 5044; paper reference 6193 ms)"
         }
       ],
       "measured": {
         "cold": {
-          "medianMs": 14483,
+          "medianMs": 14573,
           "samples": [
-            14483,
-            14512,
-            14406
+            14646,
+            14573,
+            12781
           ]
         },
         "hot": {
-          "medianMs": 486,
+          "medianMs": 437,
           "samples": [
-            456,
-            486,
-            491
+            434,
+            464,
+            437
           ]
         },
         "slice": {
-          "medianMs": 3232,
+          "medianMs": 3092,
           "samples": [
-            3232,
-            3332,
-            3210
+            3092,
+            3151,
+            3083
           ]
         },
         "audit": {
-          "medianMs": 5184,
+          "medianMs": 5044,
           "samples": [
-            5184
+            5044
           ]
         }
       },
