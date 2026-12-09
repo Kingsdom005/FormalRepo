@@ -96,6 +96,8 @@ docker run --rm pact-artifact node verification/run.js --rq RQ2 --json
 `.github/workflows/verify.yml` 在每次 push/PR 上执行同一条 `lake build` +
 `run.js --all` + 增量闭包冒烟检查；`.zenodo.json` 保存归档元数据，投稿时可直接
 据此在 Zenodo 建立永久 DOI（当前仓库只提供配置，不预先声称已有 DOI）。
+最近一次完整通过的 CI 运行（commit `33bb9c9`）：
+https://github.com/Kingsdom005/FormalRepo/actions/runs/48288853926
 
 在 Windows 上若系统环境变量总量过大（约 32KB 环境块上限），Lean 可能无法解析
 `import PACT.*`。`verification/run.js` 已自动为子进程构造精简环境；手工调用
