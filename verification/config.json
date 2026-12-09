@@ -11,7 +11,7 @@
     "manuscript": "../manuscript.tex"
   },
   "expect": {
-    "declarations": 438,
+    "declarations": 444,
     "eventConstructors": 14,
     "architectureInstances": 3,
     "wellFormedFields": 2,
@@ -60,7 +60,7 @@
       "title": "Non-vacuous machine checking",
       "question": "Are the preservation results machine-checked, and do the guards exclude the states they claim to exclude?",
       "artefacts": [
-        "400 theorem/lemma declarations checked by Lean 4.3",
+        "444 theorem/lemma declarations checked by Lean 4.3",
         "zero sorry/axiom/admitted in the default build path",
         "scripts/mutation_test.js: fourteen mutants",
         "src/PACT/Explore.lean: 3060 bounded traces (2801 transfer/map/destroy plus 259 control-path)"
@@ -127,10 +127,10 @@
     }
   },
   "expectedTimingsMs": {
-    "cold": 14030,
-    "hot": 459,
-    "slice": 2382,
-    "audit": 5284
+    "cold": 13797,
+    "hot": 434,
+    "slice": 2277,
+    "audit": 5045
   },
   "sourceAnchors": [
     "cpukit/libenhance/kernel/rtems_syscall.c",

@@ -1,7 +1,7 @@
 {
   "config": "1.0",
   "stats": {
-    "declarations": 438,
+    "declarations": 444,
     "eventConstructors": 14,
     "architectureInstances": 3,
     "wellFormedFields": 2,
@@ -87,7 +87,7 @@
         {
           "name": "theorem/lemma declarations",
           "pass": true,
-          "detail": "438/438"
+          "detail": "444/444"
         },
         {
           "name": "no sorry/axiom/admitted",
@@ -97,7 +97,7 @@
         {
           "name": "lake build",
           "pass": true,
-          "detail": "exit 0; 467 ms"
+          "detail": "exit 0; 430 ms"
         },
         {
           "name": "mutants rejected",
@@ -198,53 +198,53 @@
         {
           "name": "cold timing",
           "pass": true,
-          "detail": "13972 ms (samples: 13838, 14038, 13972; paper reference 14030 ms)"
+          "detail": "13650 ms (samples: 13678, 13598, 13650; paper reference 13797 ms)"
         },
         {
           "name": "hot timing",
           "pass": true,
-          "detail": "462 ms (samples: 423, 462, 464; paper reference 459 ms)"
+          "detail": "441 ms (samples: 441, 483, 440; paper reference 434 ms)"
         },
         {
           "name": "slice timing",
           "pass": true,
-          "detail": "2371 ms (samples: 2292, 2400, 2371; paper reference 2382 ms)"
+          "detail": "2326 ms (samples: 2343, 2274, 2326; paper reference 2277 ms)"
         },
         {
           "name": "audit timing",
           "pass": true,
-          "detail": "5324 ms (samples: 5324; paper reference 5284 ms)"
+          "detail": "5061 ms (samples: 5061; paper reference 5045 ms)"
         }
       ],
       "measured": {
         "cold": {
-          "medianMs": 13972,
+          "medianMs": 13650,
           "samples": [
-            13838,
-            14038,
-            13972
+            13678,
+            13598,
+            13650
           ]
         },
         "hot": {
-          "medianMs": 462,
+          "medianMs": 441,
           "samples": [
-            423,
-            462,
-            464
+            441,
+            483,
+            440
           ]
         },
         "slice": {
-          "medianMs": 2371,
+          "medianMs": 2326,
           "samples": [
-            2292,
-            2400,
-            2371
+            2343,
+            2274,
+            2326
           ]
         },
         "audit": {
-          "medianMs": 5324,
+          "medianMs": 5061,
           "samples": [
-            5324
+            5061
           ]
         }
       },

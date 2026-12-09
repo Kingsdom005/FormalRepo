@@ -16,6 +16,8 @@ Mathlib 或外部 tactic 包。
 - 系统调用进入只能落入内核上下文，返回必须绑定到活动域中的既有线程。
 - 销毁域会原子清除该域的线程、页面、槽位、队列和预算。
 - 每个可接受事件以及任意有限事件轨迹都保持跨组件良构性。
+- 传输 credit 单向消耗：成功 send 精确扣减、receive 不改变 credit、任意有限轨迹
+  上各域 credit 不超过初值、destroy 清零（`Credit.lean` 的六条机器检查定理）。
 - 事件写足迹给出保守的“未改变字段”定理，支撑轨迹级局部非干扰。
 - MiniC 的 admit / switch / syscall / map / send / destroy 六条切片具有前向精化
   引理；有界穷举审计覆盖 3060 条轨迹且无分歧，14 个变异体全部被证明拒绝。
@@ -36,6 +38,7 @@ src/PACT.lean             公共根：导入全部已检查模块
 src/PACT/Core.lean        类型化状态空间与构造性不变式
 src/PACT/Semantics.lean   可执行小步语义
 src/PACT/Safety.lean      单步与轨迹安全定理
+src/PACT/Credit.lean      credit 精确扣减、接收中性与轨迹单调性
 src/PACT/Footprint.lean   写足迹与局部框架性质
 src/PACT/NonInterference.lean  轨迹级非干扰
 src/PACT/Machine.lean     字内存、寄存器与区域模型
@@ -85,6 +88,10 @@ docker build -t pact-artifact .
 docker run --rm pact-artifact                 # 默认跑 RQ1--RQ5
 docker run --rm pact-artifact node verification/run.js --rq RQ2 --json
 ```
+
+`.github/workflows/verify.yml` 在每次 push/PR 上执行同一条 `lake build` +
+`run.js --all` + 增量闭包冒烟检查；`.zenodo.json` 保存归档元数据，投稿时可直接
+据此在 Zenodo 建立永久 DOI（当前仓库只提供配置，不预先声称已有 DOI）。
 
 在 Windows 上若系统环境变量总量过大（约 32KB 环境块上限），Lean 可能无法解析
 `import PACT.*`。`verification/run.js` 已自动为子进程构造精简环境；手工调用

@@ -10,6 +10,7 @@ import PACT.Core
 import PACT.Machine
 import PACT.Semantics
 import PACT.Safety
+import PACT.Credit
 import PACT.Footprint
 import PACT.MiniC
 import PACT.Faults

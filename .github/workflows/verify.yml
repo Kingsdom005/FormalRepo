@@ -1,0 +1,33 @@
+name: verify
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  lean-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out artifact
+        uses: actions/checkout@v4
+
+      - name: Install Lean toolchain
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build all Lean modules
+        run: lake build
+
+      - name: Run RQ1--RQ5 verification
+        run: node verification/run.js --all
+
+      - name: Check incremental study is reproducible
+        run: node verification/incremental_study.js --repeat 1

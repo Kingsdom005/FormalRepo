@@ -62,7 +62,7 @@
 
 **命令**：`node verification/run.js --rq RQ2`
 
-**期望**：`438/438` 声明、`0 found` 禁用词、`lake build` exit 0、
+**期望**：`444/444` 声明、`0 found` 禁用词、`lake build` exit 0、
 `14/14` mutants rejected 且 `baseline OK`、`3060/3060` traces、0 disagreements。
 B 组新增结构另需核对：主继承定理 3/3、轨迹级非干扰 4/4、失败构造 7/7、
 架构接入成本 7/7。
@@ -159,7 +159,7 @@ B 组新增结构另需核对：主继承定理 3/3、轨迹级非干扰 4/4、�
 
 **期望**：输出 cold / hot / slice / audit 四种模式的中位耗时与样本；脚本不做
 pass/fail 判定，因为时间依赖机器与负载。`config.json` 中的
-`expectedTimingsMs` 是 2026-12-08 本机实测 14030ms / 459ms / 2382ms / 5284ms
+`expectedTimingsMs` 是 2026-12-09 本机实测 13797ms / 434ms / 2277ms / 5045ms
 的参考值，论文中的实际测量数字以正文为准。
 
 **人工核查**：
@@ -180,9 +180,9 @@ node verification/incremental_study.js --repeat 3 --json   # 或 make incrementa
 脚本解析 `src/PACT/*.lean` 的 `import` 依赖图，对两个对比变更站点计算传递
 依赖闭包，并在 `lake clean` 后只重检闭包内模块各三次取中位数：
 
-- 基础站点 `PACT.Semantics`（`sendCapacity` guard）：闭包 19/26 模块，重检中位
+- 基础站点 `PACT.Semantics`（`sendCapacity` guard）：闭包 20/27 模块，重检中位
   约 8.8 s；
-- 叶子站点 `PACT.PortCost`（端口包定理）：闭包 1/26 模块，重检中位约 454 ms。
+- 叶子站点 `PACT.PortCost`（端口包定理）：闭包 1/27 模块，重检中位约 486 ms。
 
 原始输出见 `verification/incremental_results.json`。结论是重检成本由依赖图的
 位置决定而非固定常数：改基础 guard 影响面大但仍低于全量冷构建（约 14 s），

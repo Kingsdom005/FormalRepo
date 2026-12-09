@@ -14,7 +14,7 @@
 | RQ1 | 论文 I1--I6 | 6/6 |
 | RQ1 | 泛型架构公理定理 | 11/11 |
 | RQ1 | 必要性结果定理 | 5/5 |
-| RQ2 | theorem/lemma 声明 | 438/438 |
+| RQ2 | theorem/lemma 声明 | 444/444 |
 | RQ2 | `sorry`/`axiom`/`admitted` | 0 found |
 | RQ2 | `lake build` | exit 0 |
 | RQ2 | 变异体拒绝 | 14/14，baseline OK |
@@ -34,10 +34,10 @@
 
 | 模式 | 中位数 | 样本（ms） | `config.json` 参考 |
 |---|---:|---|---:|
-| cold | 14030 ms | 14030, 13999, 14126 | 14030 ms |
-| hot | 459 ms | 483, 459, 447 | 459 ms |
-| slice（MiniC） | 2382 ms | 2465, 2350, 2382 | 2382 ms |
-| audit（Explore） | 5284 ms | 5284 | 5284 ms |
+| cold | 13797 ms | 13879, 13797, 13532 | 13797 ms |
+| hot | 434 ms | 475, 424, 434 | 434 ms |
+| slice（MiniC） | 2277 ms | 2258, 2277, 2284 | 2277 ms |
+| audit（Explore） | 5045 ms | 5045 | 5045 ms |
 
 说明：RQ5 只报告数字，不做 pass/fail 判定。绝对数值受机器负载与测量路径影响；
 相对关系（hot ≪ cold，audit 单独运行更慢）与论文记录一致。
@@ -84,7 +84,7 @@
   （`tampered_send_guard_detected`、`tampered_and_correct_guards_differ`）构造一个删去
   credit 合取的篡改表达式，证明存在具体状态使其求值为真、正确抽取求值为假且抽象 send
   被拒绝：篡改在模型中可观测。
-- 规模从 390 声明 / 5312 行增至 **438 声明 / 6418 行**；`lake build` 全绿，
+- 规模从 390 声明 / 5312 行增至 **444 声明 / 6530 行**；`lake build` 全绿，
   零 `sorry/axiom/admitted`。
 
 ### B 组 CCF-A 理论补强（本批）
@@ -103,7 +103,7 @@
   解码忠实、跨架构一致与主定理的轨迹继承；`port_trace_replay` 证明抽象轨迹在任意两端口上重放一致；
   `no_port_for_collapsed_arch` 说明模式数相等时无法建包。
 - verification 新增四项检查（mainInheritanceTheorems=3、traceNITheorems=4、failureWitnessTheorems=7、
-  portCostTheorems=7），`declarations` 428→438（含架构语义模块）；5/5 PASS。
+  portCostTheorems=7），`declarations` 428→444（含架构语义与预算守恒模块）；5/5 PASS。
 
 ### 架构实例做实（本批）
 - `Arch.lean` 把三 ISA 的 mode 编码改为真实值：ARMv7 CPSR.M USR=16/SVC=19、
@@ -122,11 +122,11 @@
 
 | 变更站点 | 依赖闭包 | 未受影响 | 闭包重检中位 |
 |---|---:|---:|---:|
-| `PACT.Semantics` 的 `sendCapacity` guard | 19/26 | 7/26 | 8774 ms |
-| `PACT.PortCost` 的端口包定理 | 1/26 | 25/26 | 454 ms |
+| `PACT.Semantics` 的 `sendCapacity` guard | 20/27 | 7/27 | 8951 ms |
+| `PACT.PortCost` 的端口包定理 | 1/27 | 26/27 | 486 ms |
 
 全树 26 模块，全量冷构建中位 14055 ms。结论：重检集合由 import 依赖图的
-位置决定，叶子改动只重检自身（454 ms ≈ hot build），基础 guard 改动影响
+位置决定，叶子改动只重检自身（486 ms ≈ hot build），基础 guard 改动影响
 19 个模块但闭包重检（8.8 s）仍低于全量冷构建。脚本结束后已恢复完整构建。
 这是对论文 RQ5「增量成本可预测」主张的补充证据，不是运行时性能声明。
 

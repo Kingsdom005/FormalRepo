@@ -7,7 +7,7 @@
 // of modules whose checked statements depend transitively on that site, and
 // measures (a) rechecking exactly that closure from a clean build directory and
 // (b) a full cold build, three runs each.  The reported "impact" is the closure
-// size over the 25-module tree, so incrementality is an observed property of the
+// size over the 26-module tree, so incrementality is an observed property of the
 // dependency graph rather than an assertion.
 //
 // Usage: node verification/incremental_study.js [--repeat N] [--json]

@@ -1,0 +1,17 @@
+{
+  "title": "PACT: Protection-Aware Contracted Transition model -- machine-checked Lean artifact",
+  "creators": [
+    { "name": "Li, Yanqi" },
+    { "name": "Liang, Hongliang" },
+    { "name": "Yi, Qiuping" }
+  ],
+  "description": "Lean 4.3 development of the PACT protection-aware contracted transition model: executable small-step semantics, invariant preservation, write-footprint non-interference, MiniC refinement slices, fault-shape negative controls, bounded differential audit, architecture-parameter instances, credit monotonicity and reproducible RQ1--RQ5 verification scripts.",
+  "keywords": [
+    "formal methods",
+    "operational semantics",
+    "invariant preservation",
+    "refinement"
+  ],
+  "upload_type": "software",
+  "license": "MIT"
+}
