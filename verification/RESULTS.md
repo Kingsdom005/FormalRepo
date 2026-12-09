@@ -14,7 +14,10 @@
 | RQ1 | 论文 I1--I6 | 6/6 |
 | RQ1 | 泛型架构公理定理 | 11/11 |
 | RQ1 | 必要性结果定理 | 5/5 |
-| RQ2 | theorem/lemma 声明 | 469/469 |
+| RQ1 | 七分量接口字段 | 8/8 |
+| RQ1 | 架构语义定理（含 LoongArch replay） | 8/8 |
+| RQ1 | 真实 ISA 编码定理 | 5/5 |
+| RQ2 | theorem/lemma 声明 | 472/472 |
 | RQ2 | `sorry`/`axiom`/`admitted` | 0 found |
 | RQ2 | `lake build` | exit 0 |
 | RQ2 | 变异体拒绝 | 14/14，baseline OK |
@@ -22,8 +25,8 @@
 | RQ3 | 故障形态定理 | 9/9 |
 | RQ3 | 独立来源标签 | 3/3（Zephyr / ThreadX / Tock） |
 | RQ4 | MiniC 精化引理 | 30/30，覆盖全部 14 个事件构造子；14 个 pattern 实例 |
-| RQ4 | 宿主内核源码锚点 | 3/3 |
-| RQ4 | 证明模式实例 | 7/7 |
+| RQ4 | 论文中的宿主源码锚点路径 | 5/5 |
+| RQ4 | 证明模式实例 | 14/14 |
 | RQ4 | C guard 抽取定理 | 8/8 |
 | RQ4 | C 子集等价引理 | 9/9 |
 | RQ4 | 抽取–精化交换图定理 | 3/3 |
@@ -84,7 +87,7 @@
   （`tampered_send_guard_detected`、`tampered_and_correct_guards_differ`）构造一个删去
   credit 合取的篡改表达式，证明存在具体状态使其求值为真、正确抽取求值为假且抽象 send
   被拒绝：篡改在模型中可观测。
-- 规模从 390 声明 / 5312 行增至 **469 声明 / 7256 行**；`lake build` 全绿，
+- 规模从 390 声明 / 5312 行增至 **472 声明 / 7292 行**；`lake build` 全绿，
   零 `sorry/axiom/admitted`。
 
 ### B 组 CCF-A 理论补强（本批）
@@ -103,7 +106,7 @@
   解码忠实、跨架构一致与主定理的轨迹继承；`port_trace_replay` 证明抽象轨迹在任意两端口上重放一致；
   `no_port_for_collapsed_arch` 说明模式数相等时无法建包。
 - verification 新增四项检查（mainInheritanceTheorems=3、traceNITheorems=4、failureWitnessTheorems=7、
-  portCostTheorems=7），`declarations` 428→469（含架构语义、预算守恒、全事件类切片与不可约性）；5/5 PASS。
+  portCostTheorems=7），`declarations` 428→472（含架构语义、预算守恒、全事件类切片、不可约性与 LoongArch replay）；5/5 PASS。
 
 ### 架构实例做实（本批）
 - `Arch.lean` 把三 ISA 的 mode 编码改为真实值：ARMv7 CPSR.M USR=16/SVC=19、
@@ -149,15 +152,25 @@
 ## Guard 源码锚定自动校验
 
 `verification/guard_anchor_check.js`（`make anchor`）直接读取宿主 RTEMS 树的
-四个 C 文件，机器抽取各 guard 站点的保护 token 并与版本化期望表比对。本次
-实测 4/4 站点匹配：syscall 的编号上下界、space 的区间检查与双向对齐、
-exit 的所有权门控与两次释放、任务头的 PID/地址空间字段。结果存于
-`verification/guard_anchor_results.json`。
+五个 C 文件、八个保护站点，机器抽取各站点的保护 token 并与版本化期望表比对。
+本次实测 8/8 站点匹配：syscall 的编号上下界、space 的区间检查与双向对齐、
+exit 的所有权门控与两次释放、任务头的 PID/地址空间字段、空间创建/释放的空指针
+和 ASID 门控、任务注册的 PID 上下界与安装/清除、退出清理的 clone 与 eid 门控。
+结果存于 `verification/guard_anchor_results.json`。后四站是生命周期 token 锚点，
+不纳入 `CExpr.lean` 的 guard 抽取等价声明。
 
 - 仍人工：站点选择与期望模式编写。
 - 已机器化：真实源码中保护 token 是否仍存在；源码 guard 被删除/改名/取反会
   报错。
 - 不等于验证过的 C 翻译器：保留 token 但改变组合方式的源码改动仍需人工复核。
+
+## CI 实跑记录
+
+`.github/workflows/verify.yml` 在 push/PR 上运行 `lake build`、`run.js --all`
+和增量闭包冒烟。CI 工作区只有本仓库，因此 `run.js` 对论文源路径回退到
+`verification/paper_anchor_snapshot.tex`（五个锚点路径字符串）；本地运行仍读
+同级论文仓库的实时 `manuscript.tex`。该快照只用于 RQ4 的路径计数，不替代
+`make anchor` 对真实宿主 C 源码的 8/8 检查。
 
 ## 复核提示
 

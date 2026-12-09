@@ -14,6 +14,11 @@
  * contains the decision the model guard claims to project.  A drift in the
  * host source (guard removed, renamed, inverted) is reported as a failure.
  *
+ * Scope: eight sites in five host C files.  The first four are the original
+ * extraction anchors; the four added sites cover the resource-lifecycle
+ * tokens (space creation/release, task registration and exit cleanup) that
+ * are machine-anchored but NOT claimed to be guard-extraction sites.
+ *
  * Usage:
  *   node verification/guard_anchor_check.js [--host PATH] [--json] [--out PATH]
  *
@@ -77,6 +82,50 @@ const EXPECTATIONS = [
       { name: 'pid_field', re: /\bpid\b/, minLines: 1 },
       { name: 'shared_pid_field', re: /shared_pid/, minLines: 1 },
       { name: 'address_space', re: /enhance_vms/, minLines: 1 },
+    ],
+  },
+  {
+    id: 'space_create',
+    leanGuard: 'allocate lifecycle anchor (no extraction claim)',
+    file: 'cpukit/libenhance/space/rtems_mmspace.c',
+    description: 'address-space creation gates allocation failure and ASID bound',
+    patterns: [
+      { name: 'space_alloc_check', re: /if\s*\(\s*!\s*space\s*\)/, minLines: 1 },
+      { name: 'asid_bound', re: /asid\s*>=\s*KERNEL_ASID_MAX/, minLines: 1 },
+      { name: 'mapping_alloc_check', re: /if\s*\(\s*!\s*mm\s*\)/, minLines: 1 },
+    ],
+  },
+  {
+    id: 'space_release',
+    leanGuard: 'unmapPrivate/recycle lifecycle anchor (no extraction claim)',
+    file: 'cpukit/libenhance/space/rtems_mmspace.c',
+    description: 'address-space teardown checks the root pointer before release',
+    patterns: [
+      { name: 'release_null_guard', re: /if\s*\(\s*space\s*\)/, minLines: 1 },
+      { name: 'release_call', re: /_RtemsUserSpacePageTableRelease\s*\(\s*space\s*\)/, minLines: 1 },
+      { name: 'free_entry', re: /void\s+_RtemsUserSpaceFree\s*\(/, minLines: 1 },
+    ],
+  },
+  {
+    id: 'task_registry',
+    leanGuard: 'spawn/stop lifecycle anchor (no extraction claim)',
+    file: 'cpukit/libenhance/classic/enhancetaskmanagement.c',
+    description: 'PID lookup bounds the index and install/clear pairs bind a domain',
+    patterns: [
+      { name: 'pid_bound', re: /pid\s*>=\s*RTEMS_ENHANCE_COUNT_MAX/, minLines: 1 },
+      { name: 'registry_install', re: /process_vectors\s*\[\s*enhance_task->pid\s*\]\s*=\s*enhance_task/, minLines: 1 },
+      { name: 'registry_clear', re: /process_vectors\s*\[\s*child_enhance->pid\s*\]\s*=\s*NULL/, minLines: 1 },
+    ],
+  },
+  {
+    id: 'exit_cleanup',
+    leanGuard: 'stop/recycle lifecycle anchor (no extraction claim)',
+    file: 'cpukit/libenhance/classic/rtemsenhanceexit.c',
+    description: 'exit cleanup gates per-process descriptor release and task teardown',
+    patterns: [
+      { name: 'clone_files_guard', re: /clone_flags\s*&\s*RTEMS_CLONE_FILES/, minLines: 1 },
+      { name: 'pfd_list_free', re: /_Workspace_Free\s*\(\s*enhance_task->pfd_list\s*\)/, minLines: 1 },
+      { name: 'eid_guard', re: /if\s*\(\s*!\s*enhance_task->eid\s*\)/, minLines: 1 },
     ],
   },
 ];

@@ -23,6 +23,9 @@ jobs:
         with:
           node-version: '22'
 
+      # run.js falls back to verification/paper_anchor_snapshot.tex when the
+      # sibling manuscript checkout is absent on the CI runner.
+
       - name: Build all Lean modules
         run: lake build
 

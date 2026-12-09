@@ -1,8 +1,8 @@
 {
   "host": "F:\\masterGame\\master-thesis\\rtems-LARTS-2fcb66b996f0361a6ed266451e7522655495f337",
-  "generatedAt": "2026-12-09T10:36:52.747Z",
-  "siteCount": 4,
-  "passed": 4,
+  "generatedAt": "2026-12-09T11:07:30.738Z",
+  "siteCount": 8,
+  "passed": 8,
   "failed": 0,
   "allOk": true,
   "entries": [
@@ -139,6 +139,156 @@
           "matchedLines": 1,
           "sampleLines": [
             155
+          ],
+          "ok": true
+        }
+      ],
+      "ok": true
+    },
+    {
+      "id": "space_create",
+      "leanGuard": "allocate lifecycle anchor (no extraction claim)",
+      "file": "cpukit/libenhance/space/rtems_mmspace.c",
+      "sourceFound": true,
+      "description": "address-space creation gates allocation failure and ASID bound",
+      "patterns": [
+        {
+          "name": "space_alloc_check",
+          "minLines": 1,
+          "matchedLines": 1,
+          "sampleLines": [
+            153
+          ],
+          "ok": true
+        },
+        {
+          "name": "asid_bound",
+          "minLines": 1,
+          "matchedLines": 1,
+          "sampleLines": [
+            169
+          ],
+          "ok": true
+        },
+        {
+          "name": "mapping_alloc_check",
+          "minLines": 1,
+          "matchedLines": 1,
+          "sampleLines": [
+            181
+          ],
+          "ok": true
+        }
+      ],
+      "ok": true
+    },
+    {
+      "id": "space_release",
+      "leanGuard": "unmapPrivate/recycle lifecycle anchor (no extraction claim)",
+      "file": "cpukit/libenhance/space/rtems_mmspace.c",
+      "sourceFound": true,
+      "description": "address-space teardown checks the root pointer before release",
+      "patterns": [
+        {
+          "name": "release_null_guard",
+          "minLines": 1,
+          "matchedLines": 1,
+          "sampleLines": [
+            425
+          ],
+          "ok": true
+        },
+        {
+          "name": "release_call",
+          "minLines": 1,
+          "matchedLines": 1,
+          "sampleLines": [
+            236
+          ],
+          "ok": true
+        },
+        {
+          "name": "free_entry",
+          "minLines": 1,
+          "matchedLines": 1,
+          "sampleLines": [
+            214
+          ],
+          "ok": true
+        }
+      ],
+      "ok": true
+    },
+    {
+      "id": "task_registry",
+      "leanGuard": "spawn/stop lifecycle anchor (no extraction claim)",
+      "file": "cpukit/libenhance/classic/enhancetaskmanagement.c",
+      "sourceFound": true,
+      "description": "PID lookup bounds the index and install/clear pairs bind a domain",
+      "patterns": [
+        {
+          "name": "pid_bound",
+          "minLines": 1,
+          "matchedLines": 7,
+          "sampleLines": [
+            167,
+            176,
+            182
+          ],
+          "ok": true
+        },
+        {
+          "name": "registry_install",
+          "minLines": 1,
+          "matchedLines": 1,
+          "sampleLines": [
+            111
+          ],
+          "ok": true
+        },
+        {
+          "name": "registry_clear",
+          "minLines": 1,
+          "matchedLines": 1,
+          "sampleLines": [
+            153
+          ],
+          "ok": true
+        }
+      ],
+      "ok": true
+    },
+    {
+      "id": "exit_cleanup",
+      "leanGuard": "stop/recycle lifecycle anchor (no extraction claim)",
+      "file": "cpukit/libenhance/classic/rtemsenhanceexit.c",
+      "sourceFound": true,
+      "description": "exit cleanup gates per-process descriptor release and task teardown",
+      "patterns": [
+        {
+          "name": "clone_files_guard",
+          "minLines": 1,
+          "matchedLines": 1,
+          "sampleLines": [
+            83
+          ],
+          "ok": true
+        },
+        {
+          "name": "pfd_list_free",
+          "minLines": 1,
+          "matchedLines": 1,
+          "sampleLines": [
+            84
+          ],
+          "ok": true
+        },
+        {
+          "name": "eid_guard",
+          "minLines": 1,
+          "matchedLines": 1,
+          "sampleLines": [
+            187
           ],
           "ok": true
         }

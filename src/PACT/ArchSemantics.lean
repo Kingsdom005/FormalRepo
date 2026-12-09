@@ -128,4 +128,48 @@ theorem three_semantics_replay (s : State) (tr : List Event) :
     replay_privileges_independent aarch64Sem loongarch64Sem
       aarch64_axioms loongarch64_axioms s tr⟩
 
+/-- LoongArch64 uses a different numeric encoding from ARMv7 for every macro
+    context: user is 3 versus 16, kernel is 0 versus 19. -/
+theorem loongarch_encoding_differs_from_arm (c : CpuContext) :
+    encodeMode loongarch64 c ≠ encodeMode armv7 c := by
+  cases c with
+  | kernel => decide
+  | user thread domain =>
+      simp [encodeMode, loongarch64, armv7]
+
+/-- The same virtual address lands in a different frame under the real page
+    sizes: 16 KiB on LoongArch64 and 4 KiB on ARMv7. -/
+theorem loongarch_frame_differs_from_arm :
+    frameNumber 20000 loongarch64 = 1 ∧
+    frameNumber 20000 armv7 = 4 ∧
+    frameNumber 20000 loongarch64 ≠ frameNumber 20000 armv7 := by
+  decide
+
+/-- Full trace-level replay of the LoongArch64 port.  The concrete privilege
+    numbers, the frame partition and the seven interface mechanisms differ
+    from ARMv7, yet the kernel/user projection of every prefix of the same
+    abstract event trace is identical.  This is the checked counterpart of
+    "LoongArch has a complete trace replay" rather than a table-only mapping. -/
+theorem loongarch_full_trace_replay (s : State) (tr : List Event) :
+    (∀ c : CpuContext, encodeMode loongarch64 c ≠ encodeMode armv7 c) ∧
+    (∀ c : CpuContext,
+      decodeIsKernel loongarch64 (encodeMode loongarch64 c) =
+        decodeIsKernel armv7 (encodeMode armv7 c)) ∧
+    loongarch64Sem.rootop ≠ armv7Sem.rootop ∧
+    loongarch64Sem.ret ≠ armv7Sem.ret ∧
+    frameNumber 20000 loongarch64 ≠ frameNumber 20000 armv7 ∧
+    replayPrivileges loongarch64Sem s tr = replayPrivileges armv7Sem s tr ∧
+    replayPrivileges loongarch64Sem s tr = replayPrivileges aarch64Sem s tr := by
+  refine ⟨loongarch_encoding_differs_from_arm, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro c
+    exact archAxioms_decoding_independent loongarch64 armv7
+      loongarch64_axioms armv7_axioms c
+  · decide
+  · decide
+  · exact loongarch_frame_differs_from_arm.2.2
+  · exact replay_privileges_independent loongarch64Sem armv7Sem
+      loongarch64_axioms armv7_axioms s tr
+  · exact replay_privileges_independent loongarch64Sem aarch64Sem
+      loongarch64_axioms aarch64_axioms s tr
+
 end PACT

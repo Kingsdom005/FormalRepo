@@ -37,7 +37,9 @@
 
 **期望**：`event constructors 14/14`、`WellFormed fields 2/2`、
 `architecture instances 3/3`、`paper invariants I1-I6 6/6`、
-`generic architecture axioms 11/11`、`necessity results 5/5`。
+`generic architecture axioms 11/11`、`necessity results 5/5`、
+`7-component interface fields 8/8`、`architecture semantics theorems 8/8`
+（含 `loongarch_full_trace_replay`）、`real ISA encoding theorems 5/5`。
 
 **人工核查**：
 
@@ -62,7 +64,7 @@
 
 **命令**：`node verification/run.js --rq RQ2`
 
-**期望**：`469/469` 声明、`0 found` 禁用词、`lake build` exit 0、
+**期望**：`472/472` 声明、`0 found` 禁用词、`lake build` exit 0、
 `14/14` mutants rejected 且 `baseline OK`、`3060/3060` traces、0 disagreements。
 B 组新增结构另需核对：主继承定理 3/3、轨迹级非干扰 4/4、失败构造 7/7、
 架构接入成本 7/7。
@@ -191,10 +193,11 @@ node verification/incremental_study.js --repeat 3 --json   # 或 make incrementa
 
 ## 6. 锚定与不可约性复核
 
-- `make anchor`：读取宿主 RTEMS 树的四个 C 文件，机器抽取 guard token 并与
-  `CExpr.lean` 的投影期望比对；期望 `4/4` sites matched，结果写入
-  `verification/guard_anchor_results.json`。可用 `--host PATH` 指向另一棵
-  源码树检查 guard 漂移。
+- `make anchor`：读取宿主 RTEMS 树的五个 C 文件、八个保护站点，机器抽取
+  guard token 并与版本化期望表比对；期望 `8/8` sites matched，结果写入
+  `verification/guard_anchor_results.json`。前四站是 `CExpr.lean` 的抽取锚点；
+  后四站（空间创建/释放、任务注册、退出清理）只作为生命周期 token 锚点，
+  不声称 guard 抽取等价。可用 `--host PATH` 指向另一棵源码树检查 guard 漂移。
 - `PACT.Irredundancy`：良构性两字段互相不可推出，架构四公理各自去掉都产生
   具体保护失效。这是"契约是最小充分集"的机器证据，`lake build` 时自动检查。
 

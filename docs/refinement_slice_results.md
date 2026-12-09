@@ -49,8 +49,8 @@ extraction/refinement commutative squares and guard-tampering negative controls.
 Lean total: **5535 lines** across `lakefile.lean`, `src/PACT.lean` and
 `src/PACT/*.lean`, in 20 Lean modules. The four modules added in the final
 batch are `Generic.lean` (architecture axiom interface and necessity result),
-`Pattern.lean` (generic refinement pattern, one trace induction, seven instances
-including the extensibility path, plus minimality witnesses),
+`Pattern.lean` (generic refinement pattern, one trace induction, now fourteen
+instances covering all event classes, plus minimality witnesses),
 `CExpr.lean` (tagged C expression guard extraction with soundness and
 completeness, three swap-square theorems and two tampering negative controls)
 and `CSubset.lean` (Clight-like statement equivalence and composition theorem).

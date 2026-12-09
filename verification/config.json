@@ -11,7 +11,7 @@
     "manuscript": "../manuscript.tex"
   },
   "expect": {
-    "declarations": 469,
+    "declarations": 472,
     "eventConstructors": 14,
     "architectureInstances": 3,
     "wellFormedFields": 2,
@@ -33,7 +33,7 @@
     "failureWitnessTheorems": 7,
     "portCostTheorems": 7,
     "archSemanticsFields": 8,
-    "archSemanticsTheorems": 5,
+    "archSemanticsTheorems": 8,
     "realEncodingTheorems": 5
   },
   "rq": {
@@ -45,7 +45,8 @@
         "src/PACT/Safety.lean:WellFormed cross-component obligations",
         "src/PACT/Arch.lean:three architecture parameter records",
         "src/PACT/Generic.lean:ArchAxioms interface and architecture-independent decoding",
-        "src/PACT/Generic.lean:necessity result for mode-distinctness"
+        "src/PACT/Generic.lean:necessity result for mode-distinctness",
+        "src/PACT/ArchSemantics.lean:seven-component interface and LoongArch64 full trace replay"
       ],
       "checks": [
         "eventConstructors",
@@ -60,7 +61,7 @@
       "title": "Non-vacuous machine checking",
       "question": "Are the preservation results machine-checked, and do the guards exclude the states they claim to exclude?",
       "artefacts": [
-        "469 theorem/lemma declarations checked by Lean 4.3",
+        "472 theorem/lemma declarations checked by Lean 4.3",
         "zero sorry/axiom/admitted in the default build path",
         "scripts/mutation_test.js: fourteen mutants",
         "src/PACT/Explore.lean: 3060 bounded traces (2801 transfer/map/destroy plus 259 control-path)"
@@ -89,7 +90,7 @@
       "title": "Implementation inheritance",
       "question": "Can an abstract contract be inherited by executable code on an isolation-critical path, and is that code anchored in a real kernel?",
       "artefacts": [
-        "src/PACT/MiniC.lean: sixteen refinement lemmas covering six of six isolation concerns plus the receive extensibility path",
+        "src/PACT/MiniC.lean: thirty refinement lemmas covering all fourteen event constructors",
         "src/PACT/Pattern.lean: one generic refinement-pattern theorem with fourteen instances and a minimality witness",
         "src/PACT/CExpr.lean: machine-checked guard extraction from host C expressions",
         "src/PACT/CExpr.lean: three commutative-square theorems linking extraction to abstract enabling",
@@ -99,7 +100,7 @@
         "src/PACT/NonInterference.lean: trace-level non-interference central theorem",
         "src/PACT/FailureWitness.lean: decidable single-step failure and field necessity",
         "src/PACT/PortCost.lean: four-obligation new-port package and trace replay",
-        "manuscript.tex: source anchors in the host extension layer"
+        "manuscript.tex: eight machine-checked source anchor sites in five host C files; four are guard-extraction anchors, four are lifecycle token anchors"
       ],
       "checks": [
         "miniCLemmas",
@@ -135,7 +136,9 @@
   "sourceAnchors": [
     "cpukit/libenhance/kernel/rtems_syscall.c",
     "cpukit/libenhance/space/rtems_mmspace.c",
-    "cpukit/libenhance/classic/rtemsenhanceexit.c"
+    "cpukit/libenhance/classic/rtemsenhanceexit.c",
+    "cpukit/libenhance/classic/enhancetaskmanagement.c",
+    "cpukit/include/rtems/enhancetask/enhance_t.h"
   ],
   "faultProvenance": [
     "Zephyr",

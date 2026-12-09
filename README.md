@@ -19,15 +19,15 @@ Mathlib 或外部 tactic 包。
 - 传输 credit 单向消耗：成功 send 精确扣减、receive 不改变 credit、任意有限轨迹
   上各域 credit 不超过初值、destroy 清零（`Credit.lean` 的六条机器检查定理）。
 - 事件写足迹给出保守的“未改变字段”定理，支撑轨迹级局部非干扰。
-- MiniC 对全部 14 个事件构造子都有前向精化引理与拒绝引理（其中 admit / switch /
-  syscall / map / send / destroy 六条另有人为编码的宿主 C 源锚点）；14 个 pattern
-  实例共用同一个通用轨迹归纳；有界穷举审计覆盖 3060 条轨迹且无分歧，14 个变异体
-  全部被证明拒绝。
+- MiniC 对全部 14 个事件构造子都有前向精化引理与拒绝引理；其中六条隔离关键路径
+  另有人为编码的宿主 C guard 抽取锚点，机器校验另外覆盖四处生命周期 token 站点
+  （共八站、五个宿主 C 文件）。14 个 pattern 实例共用同一个通用轨迹归纳；有界
+  穷举审计覆盖 3060 条轨迹且无分歧，14 个变异体全部被证明拒绝。
 - ARMv7、AArch64、LoongArch64 作为参数实例满足统一的入口/返回契约；`ArchAxioms`
   四字段接口把解耦定理推广到任意符合接口的参数，并证明模式区分性是忠实解码的
-  必要条件。
-- `RefinementPattern` 把六条路径共有的轨迹归纳证明一次并实例化七次（第七条
-  `receive` 路径在模式定好之后才加入，用于验证模式的可扩展性）；最小性定理说明
+  必要条件。`loongarch_full_trace_replay` 进一步机器检查 LoongArch 在编码、
+  帧划分和七个接口机制上都不同于 ARMv7，但同一抽象轨迹的权级投影逐前缀相同。
+- `RefinementPattern` 把共同轨迹归纳证明一次并实例化 14 次；最小性定理说明
   三项义务不可省。
 - C 表达式抽取给出 guard 的双向抽取等价，并由交换图定理接到抽象规则的启用条件；
   篡改 guard 的负控定理证明抽取不是同义反复。Clight 子集执行给出逐步等价 +
@@ -52,11 +52,12 @@ src/PACT/Interrupts.lean  中断向量、屏蔽与临界区
 src/PACT/Kernel.lean      集成具体内核状态与 kstep
 src/PACT/KernelRefine.lean    抽象关系 R_K 与前向模拟
 src/PACT/Arch.lean        三种架构参数与解耦定理
-src/PACT/MiniC.lean       六条精化路径 + receive 扩展性路径与轨迹回放
+src/PACT/ArchSemantics.lean 七分量架构接口与 LoongArch trace 重放
+src/PACT/MiniC.lean       全部 14 类事件的精化引理与轨迹回放
 src/PACT/Faults.lean      公开故障形态的负控定理
 src/PACT/Explore.lean     有界穷举差分审计
 src/PACT/Generic.lean     架构公理接口与必要性结果
-src/PACT/Pattern.lean     通用精化模式定理、七实例与最小性定理
+src/PACT/Pattern.lean     通用精化模式定理、14 实例与最小性定理
 src/PACT/Inheritance.lean 统一继承主定理与 A→B 场景推论
 src/PACT/NonInterference.lean  域观察上的轨迹级非干扰
 src/PACT/FailureWitness.lean   条件义务的可判定失败构造
